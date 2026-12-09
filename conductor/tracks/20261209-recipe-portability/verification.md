@@ -8,3 +8,12 @@
 - Subagent also ran full `pnpm verify` — exit 0 (1156 tests; 1 pre-existing lint warning in untouched `test/recipe/version-1-2.test.ts:50`).
 - Acceptance: AC-2 (explicit > snapshot > adjacent precedence), AC-3 (malformed snapshot errors naming `style_snapshot`, no fallback), FR-4/NFR-2 core (unembedded unchanged), FR-5 resolution half (embedded strict gates without adjacent file).
 - Deviations: none. `src/core/recipe/normalize.ts` required no edit (delegates to `normalizeDesign`/`resolveDesign`).
+
+## Phase 2: Init Embedding + Moved-Recipe Proof — verified 2026-12-10
+
+- Commits: `efed179`, `c576339`, evidence `3efb7a9`
+- Evidence: `verification/phase-2.md`
+- Primary independent check: `pnpm vitest run test/integration/portability.test.ts test/mcp/init-ramps.test.ts test/art/style-contract.test.ts` — exit 0, 10/10 passed (re-run by primary, 2026-12-10).
+- Subagent also ran full `pnpm verify` — exit 0 (126 files / 1162 tests; same pre-existing lint warning).
+- Acceptance: AC-1 (init embeds resolved `@project` style), AC-5 (lone-move PNG+JSON byte-identical), FR-5 freeze (conflicting adjacent file ignored; counter-proof without snapshot rejected), FR-2 init/integration half (explicit path unembedded and wins).
+- Deviations: `test/design/authoring.test.ts` expectations updated for embedded snapshot (outside Phase 2 Touches; smallest necessary — see `verification/phase-2.md`).

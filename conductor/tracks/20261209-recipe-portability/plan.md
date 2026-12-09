@@ -31,16 +31,16 @@ Track: `20261209-recipe-portability` · Branch: `chore/20261209-recipe-portabili
 - **Covers:** FR-1, FR-4, FR-5; AC-1, AC-4, AC-5
 - **Touches:** `src/cli/commands.ts`, `src/mcp/tools.ts`, `test/integration/portability.test.ts`
 - **Verification:** `pnpm vitest run test/integration/portability.test.ts test/mcp/init-ramps.test.ts test/art/style-contract.test.ts`
-- **Status:** pending
+- **Status:** complete
 
-- [ ] **P2.T1: `runInit` embeds the snapshot** — covers: FR-1
-  - [ ] **P2.T1.1: Capture at init** — when the style came from the `@project` file, write the parsed style re-serialized deterministically into `design.style_snapshot`
-  - [ ] **P2.T1.2: No snapshot otherwise** — explicit-path style or absent style file leaves the recipe unembedded; init error paths unchanged
-  - [ ] **P2.T1.3: `px_init` description documents embedding** (`src/mcp/tools.ts`)
-- [ ] **P2.T2: Moved-recipe integration test** — covers: AC-5, NFR-1
-  - [ ] **P2.T2.1: Lone-move byte-identity** — init+draw+render in temp dir A; copy the lone `.px.json` to empty temp dir B; re-render; PNG+JSON byte-identical
-  - [ ] **P2.T2.2: Conflicting adjacent file ignored** — a different `px.style.json` in B does not change the embedded recipe's output (FR-5)
-  - [ ] **P2.T2.3: Explicit path reference ignores snapshot** (FR-2)
+- [x] **P2.T1: `runInit` embeds the snapshot** — covers: FR-1
+  - [x] **P2.T1.1: Capture at init** — when the style came from the `@project` file, write the parsed style re-serialized deterministically into `design.style_snapshot`
+  - [x] **P2.T1.2: No snapshot otherwise** — explicit-path style or absent style file leaves the recipe unembedded; init error paths unchanged
+  - [x] **P2.T1.3: `px_init` description documents embedding** (`src/mcp/tools.ts`)
+- [x] **P2.T2: Moved-recipe integration test** — covers: AC-5, NFR-1
+  - [x] **P2.T2.1: Lone-move byte-identity** — init+draw+render in temp dir A; copy the lone `.px.json` to empty temp dir B; re-render; PNG+JSON byte-identical
+  - [x] **P2.T2.2: Conflicting adjacent file ignored** — a different `px.style.json` in B does not change the embedded recipe's output (FR-5)
+  - [x] **P2.T2.3: Explicit path reference ignores snapshot** (FR-2)
 
 ## Phase 3: Docs + Final Verification
 

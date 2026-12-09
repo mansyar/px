@@ -36,7 +36,7 @@ Task commits:
 | FR-1 / edge case | No style file: nothing embedded, init error path unchanged. | Test `keeps the init error when the @project style file is absent`: init exits 1 with `E_STYLE_MISSING` and no recipe file is written. | PASS |
 | AC-4 | Pre-existing unembedded fixtures render byte-identical to today (FR-4, NFR-2). | No serializer, resolution, or rendering code changed in this phase; recipes without a snapshot take the pre-existing paths. Full `pnpm verify` green (126 files / 1162 tests, including all golden suites) at the final head. Golden-hash recurrence for newly embedded recipes is Phase 3 work per plan.md. | PASS |
 
-Out of scope for this phase (later phases): AC-4 golden recurrence for embedded recipes (Phase 3), AC-6 docs (Phase 4).
+Out of scope for this phase (later phases): AC-4 golden recurrence for embedded recipes (Phase 3), AC-6 docs (Phase 3).
 
 ## Golden hash results
 

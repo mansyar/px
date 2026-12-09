@@ -35,7 +35,7 @@ Task commits:
 | FR-5 (resolution half) | Embedded `strict: true` gates with no adjacent file. | New tests: `gates the strict default from an embedded strict style with no adjacent file` (`resolveStyleStrictDefault(dir, parsed.design.style)` is `true` with no file present; without the resolved style it is `false`) and `leaves the strict default off when the embedded snapshot omits strict`. No change needed in `resolveStyleStrictDefault` — it already prefers the resolved style. | PASS |
 | FR-1 shape prerequisite / NFR-1 (serializer part) | `style_snapshot` is a closed `design` field, serialized deterministically when present. | `Design.style_snapshot` + `DESIGN_FIELDS` in `src/core/recipe/types.ts`; deep-copied record shape-check in `normalizeDesign`; `canonicalDesign` in `src/core/recipe/serialize.ts` emits the snapshot only when present with recursively sorted keys. Test: `serializes the snapshot deterministically and round-trips without a style file` (key-order permutations serialize identically; re-parse in an empty directory resolves from the snapshot). | PASS |
 
-Out of scope for this phase (later phases): AC-1/AC-5 (init embedding, moved-recipe render — Phase 2/3), AC-4 golden recurrence (Phase 3), AC-6 docs (Phase 4).
+Out of scope for this phase (later phases): AC-1/AC-5 (init embedding, moved-recipe render — Phase 2), AC-4 golden recurrence (Phase 3), AC-6 docs (Phase 3).
 
 ## Golden hash results
 
