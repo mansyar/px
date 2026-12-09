@@ -4,7 +4,13 @@ import type { PxWarning } from '../../src/core/errors.js';
 import { buildSlotTable } from '../../src/core/palette.js';
 import { parseRecipe } from '../../src/core/recipe/parse.js';
 import { FindingCollector } from '../../src/lint/collector.js';
-import { compareFindings, lint, lintBlocks, lintCompiled } from '../../src/lint/index.js';
+import {
+  compareFindings,
+  LINT_RULES,
+  lint,
+  lintBlocks,
+  lintCompiled,
+} from '../../src/lint/index.js';
 import { MAX_FINDINGS_PER_CODE } from '../../src/lint/thresholds.js';
 import type { LintCode, LintContext, LintFinding, LintSeverity } from '../../src/lint/types.js';
 
@@ -56,6 +62,22 @@ describe('linter framework', () => {
 
   it('accepts an empty context without findings', () => {
     expect(lint(emptyContext())).toEqual([]);
+  });
+
+  it('pins every registered rule to its severity tier', () => {
+    expect(LINT_RULES.map((rule) => [rule.code, rule.severity])).toEqual([
+      ['OUT_OF_BOUNDS', 'error'],
+      ['ORPHAN_PIXEL', 'error'],
+      ['JAGGY_LINE', 'info'],
+      ['LOW_CONTRAST', 'warning'],
+      ['VALUE_COLLISION', 'warning'],
+      ['BANDING', 'info'],
+      ['PILLOW_SHADE', 'warning'],
+      ['DITHER_NOISE', 'info'],
+      ['CLUSTER_THIN', 'info'],
+      ['RAMP_NONMONOTONIC', 'warning'],
+      ['SILHOUETTE_LOSS', 'warning'],
+    ]);
   });
 
   it('orders findings by severity, then code, then coordinate', () => {

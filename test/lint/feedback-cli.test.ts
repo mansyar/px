@@ -125,7 +125,7 @@ describe('validate', () => {
     expect(result.envelope.findings).toHaveLength(1);
     expect(result.envelope.findings?.[0]).toMatchObject({
       code: 'OUT_OF_BOUNDS',
-      severity: 'warning',
+      severity: 'error',
     });
   });
 

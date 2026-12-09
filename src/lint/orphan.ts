@@ -41,9 +41,9 @@ function hasNeighbour(context: LintContext, x: number, y: number, radius: number
 
 export const orphanPixelRule: LintRule = {
   code: 'ORPHAN_PIXEL',
-  severity: 'warning',
+  severity: 'error',
   evaluate(context) {
-    const collector = new FindingCollector('ORPHAN_PIXEL', 'warning');
+    const collector = new FindingCollector('ORPHAN_PIXEL', 'error');
     const radius = lintNumbers(context).orphanRadius;
     for (let y = 0; y < context.height; y += 1) {
       for (let x = 0; x < context.width; x += 1) {

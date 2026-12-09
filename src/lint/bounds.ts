@@ -11,9 +11,9 @@ import type { LintFinding, LintRule } from './types.js';
 
 export const outOfBoundsRule: LintRule = {
   code: 'OUT_OF_BOUNDS',
-  severity: 'warning',
+  severity: 'error',
   evaluate(context) {
-    const collector = new FindingCollector('OUT_OF_BOUNDS', 'warning');
+    const collector = new FindingCollector('OUT_OF_BOUNDS', 'error');
     for (const warning of context.warnings) {
       if (warning.code !== 'W_OUT_OF_BOUNDS') {
         continue;

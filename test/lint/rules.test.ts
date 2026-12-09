@@ -32,7 +32,7 @@ describe('OUT_OF_BOUNDS', () => {
     expect(findings).toHaveLength(1);
     expect(findings[0]).toMatchObject({
       code: 'OUT_OF_BOUNDS',
-      severity: 'warning',
+      severity: 'error',
       coord: [-2, -1],
       layer: 'base',
       op_index: 0,
@@ -42,6 +42,21 @@ describe('OUT_OF_BOUNDS', () => {
 
   it('stays silent when every op lands inside the canvas', () => {
     expect(ofCode(sprite([['rect', 0, 0, 8, 8, 'main.0']]), 'OUT_OF_BOUNDS')).toEqual([]);
+  });
+
+  it('carries error severity on the truncation marker past the cap', () => {
+    const ops = Array.from({ length: 60 }, (_, index) => ['rect', 20 + index, 20, 2, 2, 'main.0']);
+    const findings = ofCode(sprite(ops), 'OUT_OF_BOUNDS');
+
+    expect(findings).toHaveLength(51);
+    expect(findings.every((finding) => finding.severity === 'error')).toBe(true);
+    const marker = findings.at(-1) as LintFinding;
+    expect(marker).toMatchObject({
+      code: 'OUT_OF_BOUNDS',
+      severity: 'error',
+      truncated: true,
+      count: 60,
+    });
   });
 
   it('reports an op that falls entirely outside once', () => {
@@ -66,7 +81,7 @@ describe('ORPHAN_PIXEL', () => {
   it('fires on a lone pixel', () => {
     const findings = ofCode(sprite([['set_pixels', [[2, 3]], 'main.0']]), 'ORPHAN_PIXEL');
     expect(findings).toHaveLength(1);
-    expect(findings[0]).toMatchObject({ severity: 'warning', coord: [2, 3] });
+    expect(findings[0]).toMatchObject({ severity: 'error', coord: [2, 3] });
     expect(findings[0]?.message).toContain('(2, 3)');
   });
 
@@ -133,7 +148,9 @@ describe('ORPHAN_PIXEL', () => {
     const findings = ofCode(sprite([['set_pixels', points, 'main.0']], 32, 32), 'ORPHAN_PIXEL');
 
     expect(findings).toHaveLength(51);
+    expect(findings.every((finding) => finding.severity === 'error')).toBe(true);
     const marker = findings.at(-1) as LintFinding;
+    expect(marker.severity).toBe('error');
     expect(marker.truncated).toBe(true);
     expect(marker.count).toBe(64);
   });
