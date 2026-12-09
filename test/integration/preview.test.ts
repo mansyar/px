@@ -219,6 +219,23 @@ describe('px render --html', () => {
     expect(result.envelope.debug).toMatchObject({ out: 'both.debug.png' });
   });
 
+  it('allows --html beside --export, writing preview and sheet siblings (review F2)', () => {
+    const result = run([
+      'render',
+      '--file',
+      'hero.px.json',
+      '--out',
+      'exported.png',
+      '--html',
+      '--export',
+    ]);
+    expect(result.code).toBe(0);
+    expect(existsSync(pathOf('exported.html'))).toBe(true);
+    expect(existsSync(pathOf('exported.sheet.png'))).toBe(true);
+    expect(result.envelope.preview).toMatchObject({ out: 'exported.html' });
+    expect(result.envelope.sheet).toMatchObject({ out: 'exported.sheet.png' });
+  });
+
   it('mentions --html in --help', () => {
     const help = run(['--help']);
     expect(help.code).toBe(0);
@@ -250,6 +267,20 @@ describe('px_render html parity', () => {
     expect(existsSync(pathOf('mcp-parity.html'))).toBe(true);
     expect(Array.from(bytesOf('mcp-parity.html'))).toEqual(Array.from(bytesOf('cli-parity.html')));
     expect(Array.from(bytesOf('mcp-parity.png'))).toEqual(Array.from(bytesOf('cli-parity.png')));
+  });
+
+  it('rejects html:true combined with a view before writing anything (review F2)', () => {
+    const result = callTool(
+      'px_render',
+      { file: 'hero.px.json', out: 'mcp-view.png', html: true, onion: 1 },
+      { cwd: workspace },
+    );
+    expect(result.isError).toBe(true);
+    const block = (result.content as Array<{ type: string; text?: string }>)[0];
+    const envelope = JSON.parse(block?.text ?? '{}') as Envelope;
+    expect(envelope.ok).toBe(false);
+    expect(envelope.error?.code).toBe('E_USAGE');
+    expect(existsSync(pathOf('mcp-view.html'))).toBe(false);
   });
 
   it('declares html in the px_render schema and mentions it in the description', () => {

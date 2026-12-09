@@ -130,6 +130,9 @@ describe('preview HTML builder', () => {
     expect(html).toContain('index + 1');
     expect(html).toContain('loopToggle.checked');
     expect(html).toContain('playing = false');
+    // Play pressed on the last frame with loop off restarts at frame 0
+    // rather than holding the last frame and stopping (review F1).
+    expect(html).toContain('index === FRAMES.length - 1 && !loopToggle.checked');
   });
 
   it('provides the checkerboard backdrop and pixelated integer scaling (AC-5)', () => {

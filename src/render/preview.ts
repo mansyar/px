@@ -182,6 +182,12 @@ function togglePlay() {
   playing = !playing;
   playBtn.textContent = playing ? 'Pause' : 'Play';
   if (playing) {
+    // Restart from the first frame when Play is pressed on the last
+    // frame with loop off, instead of dead-ending after one hold.
+    if (index === FRAMES.length - 1 && !loopToggle.checked) {
+      index = 0;
+      show();
+    }
     schedule();
   } else {
     clearTimeout(timer);
