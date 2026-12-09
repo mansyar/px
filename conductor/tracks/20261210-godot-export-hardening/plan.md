@@ -46,12 +46,15 @@
 - **Covers:** FR-5, FR-6, FR-7, NFR-1, NFR-2, NFR-3, AC-6, AC-7, AC-8
 - **Touches:** `conductor/tracks/20261210-godot-export-hardening/verification/godot-hardening.md`, `conductor/tech-stack.md`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** verified
+- **Result:** GUI checklist delivered pending-user (never PASS) with findings F1–F4 recorded and not fixed; final `validate.gd` transcribed byte-exactly (programmatically verified); dated 2026-12-10 tech-stack note added; diff vs base confined to Conductor state, no `.import`/artifacts in tree; `pnpm verify` exit 0.
+- **Checkpoint:** phase-3 @ `bf1a69ceb3ff044a05ea91d52e4a0352c3efc3c6` (2026-12-10)
+- **Evidence:** `verification/godot-hardening.md` §Phase 3
 
-- [ ] **P3.T1: GUI checklist + findings** — covers: FR-5, FR-6
-  - [ ] **P3.T1.1:** Write the manual GUI-import checklist section (pending-user, never PASS) and the findings/follow-up list (product defects recorded, not fixed) into the verification record
-- [ ] **P3.T2: Dated note + validator transcription** — covers: FR-7
-  - [ ] **P3.T2.1:** Transcribe the final `validate.gd` source into the verification record; add the dated (2026-12-10) tech-stack note summarizing the matrix and carried limitations
-- [ ] **P3.T3: Diff audit + full gate** — covers: NFR-1, NFR-3
-  - [ ] **P3.T3.1:** `git diff --stat 6ef5d1b066ae3a79ef95d11beea805bf5653d92e` confined to allowed files (track files + dated note; evidence dir gitignored); confirm no `.import` cache or export artifacts in the tree
-  - [ ] **P3.T3.2:** Run `pnpm verify` green
+- [x] **P3.T1: GUI checklist + findings** — covers: FR-5, FR-6
+  - [x] **P3.T1.1:** Write the manual GUI-import checklist section (pending-user, never PASS) and the findings/follow-up list (product defects recorded, not fixed) into the verification record
+- [x] **P3.T2: Dated note + validator transcription** — covers: FR-7
+  - [x] **P3.T2.1:** Transcribe the final `validate.gd` source into the verification record; add the dated (2026-12-10) tech-stack note summarizing the matrix and carried limitations
+- [x] **P3.T3: Diff audit + full gate** — covers: NFR-1, NFR-3
+  - [x] **P3.T3.1:** `git diff --stat 6ef5d1b066ae3a79ef95d11beea805bf5653d92e` confined to allowed files (track files + dated note; evidence dir gitignored); confirm no `.import` cache or export artifacts in the tree
+  - [x] **P3.T3.2:** Run `pnpm verify` green
