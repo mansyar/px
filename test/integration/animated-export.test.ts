@@ -3,8 +3,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { apngPath, gifPath } from '../../src/cli/commands.js';
+import { apngPath, gifPath, padFrameIndices } from '../../src/cli/commands.js';
 import { runCli } from '../../src/cli/main.js';
+import { TRANSPARENT_SLOT } from '../../src/core/palette.js';
 import { callTool, TOOL_DEFINITIONS } from '../../src/mcp/tools.js';
 
 interface Envelope {
@@ -76,6 +77,79 @@ function expectReceiptToMatchFile(envelope: Envelope, key: string, file: string)
   return bytes;
 }
 
+/**
+ * Minimal block walkers over CLI-produced files (F4): structural delay and
+ * frame-count assertions through the writers' duration mapping. Deep parsing
+ * stays in the unit suites.
+ */
+function gifDelaysCs(bytes: Uint8Array): number[] {
+  let offset = 13;
+  const packed = bytes[10] ?? 0;
+  if ((packed & 0x80) !== 0) {
+    offset += 3 * (1 << ((packed & 0x07) + 1));
+  }
+  const skipSubBlocks = (from: number): number => {
+    let cursor = from;
+    for (;;) {
+      const size = bytes[cursor] ?? 0;
+      cursor += 1 + size;
+      if (size === 0) {
+        return cursor;
+      }
+    }
+  };
+  const delays: number[] = [];
+  for (;;) {
+    const introducer = bytes[offset] ?? 0;
+    if (introducer === 0x3b) {
+      return delays;
+    }
+    if (introducer === 0x21 && (bytes[offset + 1] ?? 0) === 0xf9) {
+      delays.push((bytes[offset + 4] ?? 0) | ((bytes[offset + 5] ?? 0) << 8));
+      offset += 8;
+    } else if (introducer === 0x21) {
+      offset = skipSubBlocks(offset + 2);
+    } else if (introducer === 0x2c) {
+      const imagePacked = bytes[offset + 9] ?? 0;
+      offset += 10;
+      if ((imagePacked & 0x80) !== 0) {
+        offset += 3 * (1 << ((imagePacked & 0x07) + 1));
+      }
+      offset = skipSubBlocks(offset + 1);
+    } else {
+      throw new Error(`unexpected GIF block 0x${introducer.toString(16)} at ${offset}`);
+    }
+  }
+}
+
+function apngDelays(bytes: Uint8Array): Array<[number, number]> {
+  const delays: Array<[number, number]> = [];
+  let offset = 8;
+  while (offset < bytes.length) {
+    const length =
+      (((bytes[offset] ?? 0) << 24) |
+        ((bytes[offset + 1] ?? 0) << 16) |
+        ((bytes[offset + 2] ?? 0) << 8) |
+        (bytes[offset + 3] ?? 0)) >>>
+      0;
+    const type = String.fromCharCode(
+      bytes[offset + 4] ?? 0,
+      bytes[offset + 5] ?? 0,
+      bytes[offset + 6] ?? 0,
+      bytes[offset + 7] ?? 0,
+    );
+    if (type === 'fcTL') {
+      const data = bytes.subarray(offset + 8, offset + 8 + length);
+      delays.push([
+        ((data[20] ?? 0) << 8) | (data[21] ?? 0),
+        ((data[22] ?? 0) << 8) | (data[23] ?? 0),
+      ]);
+    }
+    offset += 12 + length;
+  }
+  return delays;
+}
+
 /** Base layer plus two declared frames: one with a duration, one without. */
 function framedRecipe(name: string): void {
   expect(run(['init', '--file', name, '--width', '12', '--height', '12']).code).toBe(0);
@@ -126,6 +200,19 @@ describe('px render --gif / --apng', () => {
     expect(apngPath('hero')).toBe('hero.apng');
   });
 
+  it('AC-9/F2: pads undersized frames transparently to the shared APNG canvas', () => {
+    const source = new Int16Array([3, 5]);
+    expect(padFrameIndices(source, 2, 1, 2, 1)).toBe(source);
+    expect(Array.from(padFrameIndices(source, 2, 1, 3, 2))).toEqual([
+      3,
+      5,
+      TRANSPARENT_SLOT,
+      TRANSPARENT_SLOT,
+      TRANSPARENT_SLOT,
+      TRANSPARENT_SLOT,
+    ]);
+  });
+
   it('AC-3/AC-9: --gif writes a looping GIF beside the PNG with a matching receipt, deterministically', () => {
     const name = 'hero.px.json';
     framedRecipe(name);
@@ -143,6 +230,9 @@ describe('px render --gif / --apng', () => {
     const gif = expectReceiptToMatchFile(result.envelope, 'gif', 'out/hero.gif');
     expect(asciiOf(gif.subarray(0, 6))).toBe('GIF89a');
     expect(asciiOf(gif)).toContain('NETSCAPE2.0');
+    // F4: declared-or-100ms through the writer mapping, as centiseconds:
+    // frame 0 default 100ms -> 10, declared 250ms -> 25, undeclared -> 10.
+    expect(gifDelaysCs(gif)).toEqual([10, 25, 10]);
 
     const rerun = run(['render', '--file', name, '--out', 'out/hero.png', '--gif']);
     expect(rerun.code).toBe(0);
@@ -158,6 +248,12 @@ describe('px render --gif / --apng', () => {
     const apng = expectReceiptToMatchFile(result.envelope, 'apng', 'out/hero.apng');
     expect(Array.from(apng.subarray(0, 8))).toEqual(PNG_SIGNATURE);
     expect(asciiOf(apng)).toContain('acTL');
+    // F4: exact-ms fcTL delays through the writer mapping, frame count 3.
+    expect(apngDelays(apng)).toEqual([
+      [100, 1000],
+      [250, 1000],
+      [100, 1000],
+    ]);
 
     const rerun = run(['render', '--file', 'hero.px.json', '--out', 'out/hero.png', '--apng']);
     expect(rerun.code).toBe(0);

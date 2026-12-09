@@ -1539,6 +1539,27 @@ function writeGif(
 }
 
 /**
+ * Pad flattened slot indices to a larger canvas, top-left anchored, filling
+ * the remainder with `TRANSPARENT_SLOT`. Equal sizes return the input as-is.
+ */
+export function padFrameIndices(
+  flattened: Int16Array,
+  width: number,
+  height: number,
+  targetWidth: number,
+  targetHeight: number,
+): Int16Array {
+  if (width === targetWidth && height === targetHeight) {
+    return flattened;
+  }
+  const padded = new Int16Array(targetWidth * targetHeight).fill(TRANSPARENT_SLOT);
+  for (let y = 0; y < height; y += 1) {
+    padded.set(flattened.subarray(y * width, (y + 1) * width), y * targetWidth);
+  }
+  return padded;
+}
+
+/**
  * `--apng` writes the animated PNG beside the PNG: every compiled frame
  * rasterized and PNG-encoded at the shared canvas size (the maxima of the
  * frame dimensions; smaller frames are transparently padded top-left with
@@ -1557,15 +1578,13 @@ function writeApng(
   const width = compiledFrames.reduce((max, frame) => Math.max(max, frame.compiled.width), 0);
   const height = compiledFrames.reduce((max, frame) => Math.max(max, frame.compiled.height), 0);
   const frames: ApngFrame[] = compiledFrames.map((frame) => {
-    let indices = frame.compiled.flattened;
-    if (frame.compiled.width !== width || frame.compiled.height !== height) {
-      const padded = new Int16Array(width * height).fill(TRANSPARENT_SLOT);
-      const rowWidth = frame.compiled.width;
-      for (let y = 0; y < frame.compiled.height; y += 1) {
-        padded.set(frame.compiled.flattened.subarray(y * rowWidth, (y + 1) * rowWidth), y * width);
-      }
-      indices = padded;
-    }
+    const indices = padFrameIndices(
+      frame.compiled.flattened,
+      frame.compiled.width,
+      frame.compiled.height,
+      width,
+      height,
+    );
     const rgba = rasterizeSlots(indices, width, height, frame.compiled.slots);
     const png = encodePng(width, height, rgba);
     const duration = frame.index === 0 ? undefined : declared[frame.index - 1]?.duration;

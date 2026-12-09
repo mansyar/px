@@ -337,13 +337,13 @@ export const TOOL_DEFINITIONS: Tool[] = [
           type: 'boolean',
           default: false,
           description:
-            'Also write an animated GIF beside the PNG at <stem>.gif, playing every frame in order with declared durations (100ms where a frame declares none; sub-10ms delays round to 1cs). A static recipe gets a one-frame loop. Cannot combine with blockout, values or onion.',
+            'Also write an animated GIF beside the PNG at <stem>.gif, playing every frame in order with declared durations (100ms where a frame declares none; sub-10ms delays round to 1cs; delays cap at 65535cs = 655350ms). A static recipe gets a one-frame loop. Cannot combine with blockout, values or onion.',
         },
         apng: {
           type: 'boolean',
           default: false,
           description:
-            'Also write an animated PNG beside the PNG at <stem>.apng, playing every frame in order with declared durations (100ms where a frame declares none; delays are exact milliseconds). A static recipe gets a one-frame loop. Cannot combine with blockout, values or onion.',
+            'Also write an animated PNG beside the PNG at <stem>.apng, playing every frame in order with declared durations (100ms where a frame declares none; delays are exact milliseconds, capped at 65535ms). A static recipe gets a one-frame loop. Cannot combine with blockout, values or onion.',
         },
         swap: {
           description:

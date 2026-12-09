@@ -299,7 +299,10 @@ Timing mirrors the preview: a frame's declared `duration` (in milliseconds) is
 its hold time; a frame with no declared duration holds 100 ms, including frame
 0. GIF delays are centiseconds `round(ms/10)` with a 1cs minimum (sub-10ms
 declarations clamp to 1cs); APNG delays are exact milliseconds (`delay_num` =
-ms over `delay_den` 1000). Both formats loop forever (GIF NETSCAPE2.0 loop
+ms over `delay_den` 1000). Both delay fields are uint16 in their formats, so
+durations cap at 655350ms for GIF (65535cs) and 65535ms for APNG; a frame
+declaring more fails with `E_BAD_PARAM` rather than wrapping (the HTML preview
+has no cap). Both formats loop forever (GIF NETSCAPE2.0 loop
 count 0; APNG `acTL` `num_plays` 0). The output is a pure function of the
 recipe: byte-identical across reruns, with no timestamps, matching the
 sheet/preview contract.
