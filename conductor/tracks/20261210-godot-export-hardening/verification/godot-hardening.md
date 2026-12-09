@@ -112,4 +112,153 @@ Raw hash lists: `hashes-pre-import.txt`, `hashes-post-import-4.7.2.txt`, `hashes
 
 ## Phase 3 — Record, checklist, audit
 
-(pending)
+### Manual GUI-import checklist (FR-5) — status: pending-user
+
+Not executed in this track and **never recorded as PASS** here. A human with the Godot editor should complete, per asset (`hero`, `humanoid`, `empty`) and per version (4.7.2, 4.5.2):
+
+1. Open/create a scratch project in the editor; copy the asset's `.png` + `.meta.json` pair into it; wait for import and confirm no import errors appear.
+2. Select the PNG in the FileSystem panel; open the Import tab and confirm Filter is not Linear (nearest/disabled) and note the observed compress/mipmap defaults.
+3. Add a `Sprite2D`, assign the texture, confirm `centered = false`, then set the Inspector Offset from the meta (`hero [-4,-4]`, `humanoid [-8,-1]`, `empty [0,0]`) and confirm the sprite's painted pixels land at the trim-box origin (`hero (4,4)`, `humanoid (8,1)`, `empty` fully transparent).
+4. Spot-check anchors against the meta (`hero pivot [8,8]`; `humanoid foot_origin [16,30]`, `hand_weapon [26,25]`, `pivot [16,16]`; `empty` declares none).
+5. Record date, editor version, and per-step result back into this file, changing the status above from pending-user only with that evidence attached.
+
+### Findings (FR-6 — recorded, not fixed in-track)
+
+- **F1 (product usability):** exporting `test/art/v2/humanoid/humanoid.px.json` directly from the repo root exits 1 with `E_STYLE_MISSING` — its `design.style` is `@project`, the recipe carries no embedded `style_snapshot`, and there is no `px.style.json` beside the recipe in `test/art/v2/humanoid/` (the repo-root style is not picked up for this path). Workaround used here: copy recipe + root `px.style.json` into one directory and export from there (the November validation method). Follow-up candidate: re-init/embed a snapshot for this asset, or document the copy requirement where the asset is documented.
+- **F2 (validator authoring, fixed):** validator run 1 aborted the empty-asset checks via an invalid `String(float)` constructor while still reporting PASS. Fixed with integer comparison, a raw-text `-0` scan, and per-asset completion sentinels; both runs recorded in Phase 1. No product code changed.
+- **F3 (environment):** the TuxFamily download index returned an empty listing and a 404 for the 4.5.2 path; the official `godotengine/godot` GitHub release asset was used instead and verified byte-for-byte against the published API digest. No validity impact.
+- **F4 (observation):** the humanoid canonical export carries many info-level `BANDING`/`CLUSTER_THIN` lint findings; the non-strict export still exits 0 and the PNG/meta bytes are unaffected. Recorded only.
+
+### Carried limitations
+
+- GUI/editor import path unexercised (checklist above, pending-user).
+- Versions exercised: 4.7.2 and 4.5.2 only (not every 4.4.x/4.5.x patch).
+- The headless validator loads textures via `Image.load_from_file`; it does not exercise editor-created texture resources beyond the `--import` cache step.
+- The humanoid recipe has no embedded style snapshot (see F1).
+
+### Validator source (final, as run on both versions)
+
+```gdscript
+extends SceneTree
+
+# px Godot metadata validator (headless).
+# Runs the same assertions against every exported asset in this project:
+# texture loads at full canvas size, texture_path/filter/centered match the
+# meta contract, godot.offset equals generic.origin equals [-trim.x, -trim.y],
+# and every anchor maps into the trim box under that offset.
+# Optional user args after `--` filter the asset list (e.g. `-- hero`).
+# Prints one `ASSERT name=<id> result=PASS|FAIL detail=...` line per check,
+# then `GODOT_VALIDATION=PASS|FAIL`; exit 0 only when every check passes.
+
+var failures: Array = []
+var checks: int = 0
+var completed: Array = []
+
+
+func _init() -> void:
+	var assets: Array = ["hero", "humanoid", "empty"]
+	var args: Dictionary = {}
+	for a in OS.get_cmdline_user_args():
+		args[a] = true
+	if not args.is_empty():
+		var filtered: Array = []
+		for a in assets:
+			if args.has(a):
+				filtered.append(a)
+		assets = filtered
+	print("ENGINE version=", Engine.get_version_info().get("string", "?"))
+	for asset in assets:
+		validate_asset(asset)
+		if not completed.has(asset):
+			failures.append(asset + ".incomplete")
+			push_error(asset + " validation aborted before completion")
+	if failures.is_empty():
+		print("GODOT_VALIDATION=PASS checks=", checks)
+		quit(0)
+	else:
+		print("GODOT_VALIDATION=FAIL checks=", checks, " failures=", failures.size())
+		quit(1)
+
+
+func check(id: String, ok: bool, detail: String) -> void:
+	checks += 1
+	var result: String = "PASS" if ok else "FAIL"
+	print("ASSERT name=", id, " result=", result, " detail=", detail)
+	if not ok:
+		failures.append(id)
+		push_error(id + " FAILED: " + detail)
+
+
+func validate_asset(asset: String) -> void:
+	var meta_path: String = "res://" + asset + ".meta.json"
+	var png_path: String = "res://" + asset + ".png"
+	var raw: String = ""
+	var f: FileAccess = FileAccess.open(meta_path, FileAccess.READ)
+	if f != null:
+		raw = f.get_as_text()
+		f.close()
+	var doc: Variant = JSON.parse_string(raw) if raw != "" else null
+	check(asset + ".meta_loaded", typeof(doc) == TYPE_DICTIONARY,
+		"meta readable at " + meta_path)
+	if typeof(doc) != TYPE_DICTIONARY:
+		completed.append(asset)
+		return
+	var godot: Dictionary = doc["godot"]
+	var generic: Dictionary = doc["generic"]
+	var canvas: Dictionary = generic["canvas"]
+	var trim: Dictionary = generic["trim"]
+	var origin: Dictionary = generic["origin"]
+	var offset: Array = godot["offset"]
+	var img: Image = Image.load_from_file(ProjectSettings.globalize_path(png_path))
+	var tex_ok: bool = img != null and img.get_width() == int(canvas["width"]) \
+		and img.get_height() == int(canvas["height"])
+	var tex_detail: String = "image null"
+	if img != null:
+		tex_detail = "size=" + str(img.get_width()) + "x" + str(img.get_height()) \
+			+ " canvas=" + str(canvas["width"]) + "x" + str(canvas["height"]) \
+			+ " trim=" + str(trim)
+	check(asset + ".texture_loaded", tex_ok, tex_detail)
+	check(asset + ".texture_path", String(godot["texture_path"]) == asset + ".png",
+		"texture_path=" + str(godot["texture_path"]))
+	check(asset + ".filter_centered",
+		godot["filter"] == false and godot["centered"] == false,
+		"filter=" + str(godot["filter"]) + " centered=" + str(godot["centered"]))
+	var want_ox: int = -int(trim["x"])
+	var want_oy: int = -int(trim["y"])
+	var offset_ok: bool = int(offset[0]) == want_ox and int(offset[1]) == want_oy \
+		and int(origin["x"]) == want_ox and int(origin["y"]) == want_oy
+	if int(trim["x"]) == 0 and int(trim["y"]) == 0:
+		offset_ok = offset_ok and int(offset[0]) == 0 and int(offset[1]) == 0 \
+			and raw.find("-0") == -1
+	check(asset + ".offset_origin", offset_ok,
+		"offset=" + str(offset) + " origin=" + str(origin) \
+		+ " want=[" + str(want_ox) + "," + str(want_oy) + "]")
+	var anchors: Dictionary = godot["anchors"]
+	if anchors.is_empty():
+		check(asset + ".anchor_transform", true, "no anchors declared")
+		completed.append(asset)
+		return
+	for key in anchors.keys():
+		var a: Array = anchors[key]
+		var lx: int = int(a[0]) + int(offset[0])
+		var ly: int = int(a[1]) + int(offset[1])
+		var algebra_ok: bool = lx == int(a[0]) - int(trim["x"]) \
+			and ly == int(a[1]) - int(trim["y"])
+		var inside: bool = true
+		var box_note: String = ""
+		if int(trim["w"]) > 0 and int(trim["h"]) > 0:
+			inside = lx >= 0 and lx < int(trim["w"]) and ly >= 0 and ly < int(trim["h"])
+			box_note = " trim_box=" + str(int(trim["w"])) + "x" + str(int(trim["h"]))
+		else:
+			box_note = " empty-trim: inside-check skipped, local must equal anchor"
+			inside = lx == int(a[0]) and ly == int(a[1])
+		check(asset + ".anchor." + key, algebra_ok and inside,
+			"anchor=" + str(a) + " local=[" + str(lx) + "," + str(ly) + "]" + box_note)
+	completed.append(asset)
+```
+
+### Diff audit + full gate (AC-8, NFR-1, NFR-3)
+
+- `git diff --stat 6ef5d1b066ae3a79ef95d11beea805bf5653d92e` is confined to Conductor state: `conductor/roadmap.md` (RM-6 link from track setup), `conductor/tracks.md`, this track's files (`index.md`, `metadata.json`, `plan.md`, `spec.md`, `verification/godot-hardening.md`), plus the dated tech-stack note added with this phase. No `src/`, golden, recipe, or scores change.
+- No `.import` files or export artifacts in the working tree outside the gitignored `.conductor/evidence/godot-hardening/` (verified by recursive search + `git status`).
+- `pnpm verify` green at Phase 3 close (see the integrated verification record for the final gate output).
