@@ -155,3 +155,29 @@ Phase 2 verified against AC-2, AC-3, AC-4, AC-7 (FR-3, FR-4, FR-5) and
 P2.T5: exact verification command exit 0 (80 tests), biome clean, both
 typechecks clean. One pre-existing base failure (`attribution.test.ts`
 severity pin) documented above for primary routing.
+
+## Primary verification
+
+- Verified by: primary implementer (independent re-run, 2026-12-09T12:03:45Z)
+- Result: **pass**
+- Head verified: `853972e6aa2477ec0d1e90d8c09ed284e089740a` (implementation `89c7a7d` + subagent evidence commit)
+
+| Check | Command / method | Exit | Result |
+|---|---|---:|---|
+| Phase guard | `phase_guard.py --track 20261209-lint-severity-tiers --phase 2 --phase-base 0e123ac… --reported-commits 89c7a7d…` | 0 | `ok: true`, no blockers; changed files within Touches plus pre-approved `test/design/style.test.ts`; clean tree |
+| Verification (exact) | `pnpm vitest run test/lint/feedback-cli.test.ts test/integration/cli.test.ts test/integration/frame.test.ts test/mcp/reachability.test.ts` | 0 | 4 files, 80 tests passed |
+| Lint (`verify_phase`) | `pnpm biome check .` | 0 | pass; 1 pre-existing warning in untouched `test/recipe/version-1-2.test.ts` |
+| Typecheck (`verify_phase`) | `pnpm exec tsc --noEmit` | 0 | clean |
+| Build (`verify_phase`) | `pnpm exec tsc -p tsconfig.build.json` | 0 | clean |
+| AC-2/3/4/7, FR-3/4/5 | `git diff 0e123ac..89c7a7d -- src/` read directly | — | `strict` optional boolean-only style key with existing reader error path; `resolveStyleStrictDefault` (resolved design style wins, else recipe-dir `px.style.json`, absent = false, never `E_STYLE_MISSING`); `main.ts` gate unconditional with effective strict; sheet gate uses effective strict; `lintBlocks` and `src/mcp/tools.ts` untouched (parity via argv forwarding) |
+| Pre-existing failure claim | `pnpm vitest run test/art-lint/attribution.test.ts` | 1 | 1 failed / 9 passed — confirms the stale tier pin predates Phase 2 (Phase 1 leftover); routed to Phase 3 as a declared deviation |
+
+Deviations accepted: `test/design/style.test.ts` additive tests (pre-approved);
+`feedback-cli` assertion corrections for the new correct semantics (exit 3 on
+errors, warning-only fixture for strict promotion, clean frame-1 ops) — all
+intent-preserving. `src/mcp/tools.ts` unchanged is correct: MCP parity comes
+from `--strict` argv forwarding into `runCli`, where the style default
+resolves.
+
+Phase 2 is verified. Phase 3 (golden re-baseline audit, `E_LINT_GATE` text,
+docs, plus the routed `attribution.test.ts` tier-pin fix) is next.
