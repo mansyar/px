@@ -49,11 +49,11 @@ Track: `20261209-recipe-portability` · Branch: `chore/20261209-recipe-portabili
 - **Covers:** FR-6; AC-4, AC-6; NFR-1, NFR-2, NFR-3
 - **Touches:** `docs/*.md`, `conductor/tech-stack.md`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** complete
 
-- [ ] **P3.T1: Documentation** — covers: FR-6
-  - [ ] **P3.T1.1: Document snapshot, precedence, freeze-at-init** in the style-resolution docs under `docs/`
-  - [ ] **P3.T1.2: Dated note in `conductor/tech-stack.md`**
-- [ ] **P3.T2: Final audit + verify** — covers: AC-4, NFR-2, NFR-3
-  - [ ] **P3.T2.1: Diff-scope audit vs base** — only plan Touches changed; corpus recipes untouched
-  - [ ] **P3.T2.2: `pnpm verify` exit 0** — goldens prove unembedded recipes unchanged
+- [x] **P3.T1: Documentation** — covers: FR-6
+  - [x] **P3.T1.1: Document snapshot, precedence, freeze-at-init** in the style-resolution docs under `docs/`
+  - [x] **P3.T1.2: Dated note in `conductor/tech-stack.md`**
+- [x] **P3.T2: Final audit + verify** — covers: AC-4, NFR-2, NFR-3
+  - [x] **P3.T2.1: Diff-scope audit vs base** — only plan Touches changed; corpus recipes untouched
+  - [x] **P3.T2.2: `pnpm verify` exit 0** — goldens prove unembedded recipes unchanged

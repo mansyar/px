@@ -17,3 +17,11 @@
 - Subagent also ran full `pnpm verify` — exit 0 (126 files / 1162 tests; same pre-existing lint warning).
 - Acceptance: AC-1 (init embeds resolved `@project` style), AC-5 (lone-move PNG+JSON byte-identical), FR-5 freeze (conflicting adjacent file ignored; counter-proof without snapshot rejected), FR-2 init/integration half (explicit path unembedded and wins).
 - Deviations: `test/design/authoring.test.ts` expectations updated for embedded snapshot (outside Phase 2 Touches; smallest necessary — see `verification/phase-2.md`).
+
+## Phase 3: Docs + Final Verification — verified 2026-12-10
+
+- Commits: `54cc3f9`, evidence `6cca7ff`
+- Evidence: `verification/phase-3.md`
+- Primary independent check: `pnpm verify` at `6cca7ff` — exit 0 (126 files / 1162 tests; 1 pre-existing Biome warning in untouched `test/recipe/version-1-2.test.ts:50`), re-run by primary 2026-12-10.
+- Acceptance: FR-6/AC-6 docs (embedded-snapshot section in `docs/art-profiles.md`, `strict` cross-references in `docs/lint-thresholds.md`, dated 2026-12-10 note in `conductor/tech-stack.md`); AC-4/NFR-2 (no `.px.json`/`.sha256` in track diff vs `867ba37a`, golden suites green); diff-scope audit vs track base recorded in `verification/phase-3.md`.
+- Deviations: none for Phase 3.
