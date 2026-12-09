@@ -52,5 +52,5 @@
 - [x] **Track: Lint Severity Tiers** — [20261209-lint-severity-tiers](./archive/20261209-lint-severity-tiers/index.md) — feature — high
 
 - [x] **Track: Quality Gate Hygiene** — [20261209-quality-gate-hygiene](./archive/20261209-quality-gate-hygiene/index.md) — chore — high
-- [ ] **Track: Animated HTML Preview** — [20261209-animated-html-preview](./tracks/20261209-animated-html-preview/index.md) — feature — high
+- [~] **Track: Animated HTML Preview** — [20261209-animated-html-preview](./tracks/20261209-animated-html-preview/index.md) — feature — high
 
