@@ -249,10 +249,9 @@ describe('embedded style_snapshot', () => {
     const dir = makeDir();
     writeStyle(dir, 'studio.style.json', { default_light: 'bottom-left' });
     const snapshot = snapshotStyle({ default_light: 'top-left', surprise: true });
-    const parsed = parseRecipe(
-      recipe({ style: 'studio.style.json', style_snapshot: snapshot }),
-      { baseDir: dir },
-    );
+    const parsed = parseRecipe(recipe({ style: 'studio.style.json', style_snapshot: snapshot }), {
+      baseDir: dir,
+    });
     expect(parsed.recipe.design?.light).toBe('bottom-left');
     expect(parsed.design?.stylePath).toBe(join(dir, 'studio.style.json'));
     expect(parsed.recipe.design?.style_snapshot).toEqual(snapshot);
@@ -288,9 +287,7 @@ describe('embedded style_snapshot', () => {
     ]) {
       const dir = makeDir();
       writeStyle(dir);
-      const error = errorOf(() =>
-        parseRecipe(recipe({ style_snapshot: bad }), { baseDir: dir }),
-      );
+      const error = errorOf(() => parseRecipe(recipe({ style_snapshot: bad }), { baseDir: dir }));
       expect(error.code).toBe('E_BAD_PARAM');
       expect(error.message).toContain('style_snapshot');
     }
