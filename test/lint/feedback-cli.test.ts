@@ -255,6 +255,30 @@ describe('strict mode', () => {
     expect(strict.envelope.findings?.some((finding) => finding.code === 'LOW_CONTRAST')).toBe(true);
   });
 
+  it('counts only blocking findings in the gate message under non-strict', () => {
+    // One error-tier source (out-of-bounds rect) plus one warning (near-grey
+    // block). Non-strict, only the errors block, so the message count must
+    // equal the error findings, not every non-info finding.
+    write(
+      'mixed.px.json',
+      [
+        ['rect', -2, -2, 4, 4, 'main.0'],
+        ['rect', 1, 1, 4, 4, 'main.1'],
+      ],
+      ['#000000', '#8a8a8a'],
+    );
+    const result = run(['validate', '--file', 'mixed.px.json']);
+    expect(result.code).toBe(3);
+    const findings = result.envelope.findings ?? [];
+    const errorCount = findings.filter((finding) => finding.severity === 'error').length;
+    const warningCount = findings.filter((finding) => finding.severity === 'warning').length;
+    expect(errorCount).toBeGreaterThan(0);
+    expect(warningCount).toBeGreaterThan(0);
+    expect(result.envelope.error?.message).toContain(
+      `${errorCount} lint finding${errorCount === 1 ? '' : 's'}`,
+    );
+  });
+
   it('fails a render the same way without losing the sha', () => {
     write('clip.px.json', [['rect', -2, -2, 4, 4, 'main.0']]);
     const result = run(['render', '--file', 'clip.px.json', '--out', 'hero.png', '--strict']);
@@ -442,6 +466,8 @@ describe('help surface', () => {
     expect(result.envelope.commands).toContain('validate');
     expect(result.envelope.flags).toContain('--strict');
     expect(result.envelope.flags).toContain('--debug');
-    expect(result.envelope.exit_codes).toMatchObject({ '3': 'lint gate under --strict' });
+    expect(result.envelope.exit_codes).toMatchObject({
+      '3': 'lint gate (errors always; warnings at effective strict)',
+    });
   });
 });

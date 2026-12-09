@@ -102,7 +102,7 @@ function helpPayload(): Record<string, unknown> {
       '0': 'success',
       '1': 'caller error',
       '2': 'internal error',
-      '3': 'lint gate under --strict',
+      '3': 'lint gate (errors always; warnings at effective strict)',
     },
     runtime: probeRuntime(),
   };
@@ -175,8 +175,12 @@ export function runCli(argv: readonly string[], io: CliIo): number {
       parsed.file !== undefined && (parsed.command === 'render' || parsed.command === 'validate')
         ? styleStrictDefaultForFile(resolve(io.cwd, parsed.file))
         : false;
-    if (lintBlocks(findings, parsed.strict || styleStrict)) {
-      const blocking = findings.filter((finding) => finding.severity !== 'info').length;
+    const effectiveStrict = parsed.strict || styleStrict;
+    if (lintBlocks(findings, effectiveStrict)) {
+      const blocking = findings.filter(
+        (finding) =>
+          finding.severity === 'error' || (effectiveStrict && finding.severity === 'warning'),
+      ).length;
       const error = new PxError(
         'E_LINT_GATE',
         `${blocking} lint finding${blocking === 1 ? '' : 's'} block${blocking === 1 ? 's' : ''} the command`,

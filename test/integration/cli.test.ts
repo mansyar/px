@@ -268,7 +268,7 @@ describe('cli vertical slice', () => {
       '0': 'success',
       '1': 'caller error',
       '2': 'internal error',
-      '3': 'lint gate under --strict',
+      '3': 'lint gate (errors always; warnings at effective strict)',
     });
   });
 
