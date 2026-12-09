@@ -7,7 +7,7 @@
   "depends_on": [],
   "created_at": "2026-12-09T23:51:55+11:00",
   "updated_at": "2026-12-09T23:53:04+11:00",
-  "current_phase": 2,
+  "current_phase": 3,
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "feat/20261209-animated-html-preview",
@@ -15,11 +15,11 @@
   "base_sha": "867ba37af14d5a4d4d90f673d1033f7211b138d7",
   "progress": {
     "phases_total": 3,
-    "phases_verified": 1,
+    "phases_verified": 2,
     "tasks_total": 22,
-    "tasks_done": 7
+    "tasks_done": 17
   },
-  "last_checkpoint": "00e0cac",
+  "last_checkpoint": "db8f5eb",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",

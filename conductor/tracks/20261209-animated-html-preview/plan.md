@@ -41,18 +41,21 @@ The primary appends after acceptance:
 - **Covers:** FR-1, FR-2, AC-1, AC-2, AC-8
 - **Touches:** `src/cli/args.ts`, `src/cli/commands.ts`, `src/cli/main.ts`, `src/mcp/tools.ts`, `test/integration/preview.test.ts`, `test/mcp/reachability.test.ts`
 - **Verification:** `pnpm vitest run test/integration/preview.test.ts test/mcp/reachability.test.ts`
-- **Status:** pending
+- **Status:** verified
+**Result:** verified
+**Checkpoint:** db8f5eb
+**Evidence:** conductor/tracks/20261209-animated-html-preview/verification/phase-2.md
 
-- [ ] **P2.T1: CLI `--html` plumbing** — covers: FR-1
-  - [ ] **P2.T1.1: Flag parsing** — `--html` accepted by render args
-  - [ ] **P2.T1.2: Frame PNG compilation + sibling write** — compile frames via the existing multi-frame path, encode per-frame PNGs, write `<name>.html` beside the PNG output (mirroring `sheetPath` derivation)
-- [ ] **P2.T2: MCP parity** — covers: FR-2
-  - [ ] **P2.T2.1: `html` parameter** — `px_render` accepts `html: true` and writes the same artifact through the same builder
-- [ ] **P2.T3: Help text** — covers: FR-8 (partial: CLI/MCP surface)
-  - [ ] **P2.T3.1: `--help` and MCP descriptions** mention `--html` / `html`
-- [ ] **P2.T4: Integration tests** — covers: AC-1, AC-2, AC-8
-  - [ ] **P2.T4.1: CLI fixture** — framed recipe renders `.html` with frames in order; output without `--html` unchanged
-  - [ ] **P2.T4.2: MCP parity** — MCP bytes equal CLI bytes for the same recipe
+- [x] **P2.T1: CLI `--html` plumbing** — covers: FR-1
+  - [x] **P2.T1.1: Flag parsing** — `--html` accepted by render args
+  - [x] **P2.T1.2: Frame PNG compilation + sibling write** — compile frames via the existing multi-frame path, encode per-frame PNGs, write `<name>.html` beside the PNG output (mirroring `sheetPath` derivation)
+- [x] **P2.T2: MCP parity** — covers: FR-2
+  - [x] **P2.T2.1: `html` parameter** — `px_render` accepts `html: true` and writes the same artifact through the same builder
+- [x] **P2.T3: Help text** — covers: FR-8 (partial: CLI/MCP surface)
+  - [x] **P2.T3.1: `--help` and MCP descriptions** mention `--html` / `html`
+- [x] **P2.T4: Integration tests** — covers: AC-1, AC-2, AC-8
+  - [x] **P2.T4.1: CLI fixture** — framed recipe renders `.html` with frames in order; output without `--html` unchanged
+  - [x] **P2.T4.2: MCP parity** — MCP bytes equal CLI bytes for the same recipe
 
 <!--
 The primary appends after acceptance:
