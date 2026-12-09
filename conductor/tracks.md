@@ -52,5 +52,6 @@
 - [x] **Track: Lint Severity Tiers** — [20261209-lint-severity-tiers](./archive/20261209-lint-severity-tiers/index.md) — feature — high
 
 - [x] **Track: Quality Gate Hygiene** — [20261209-quality-gate-hygiene](./archive/20261209-quality-gate-hygiene/index.md) — chore — high
+- [x] **Track: Animated HTML Preview** - [20261209-animated-html-preview](./archive/20261209-animated-html-preview/index.md) - feature - high
 
 - [x] **Track: Recipe Portability** — [20261209-recipe-portability](./archive/20261209-recipe-portability/index.md) — chore — medium

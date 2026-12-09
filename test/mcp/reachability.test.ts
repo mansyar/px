@@ -183,6 +183,11 @@ const MAPPINGS: Mapping[] = [
     params: { file: 'hero.px.json', out: 'hero.png', export: true },
   },
   {
+    flag: 'html',
+    tool: 'px_render',
+    params: { file: 'hero.px.json', out: 'hero.png', html: true },
+  },
+  {
     flag: 'backdrop',
     tool: 'px_render',
     params: { file: 'hero.px.json', out: 'hero.png', debug: true, backdrop: '#102030' },

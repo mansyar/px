@@ -24,8 +24,8 @@ never re-declares them.
 ```
 
 `frames` requires version 1.4. `id` names a frame for lint findings and sheet
-metadata; `duration` is recorded for a future playback slice and is **never**
-interpreted by the compiler. Frame 0 has no declared id.
+metadata; `duration` is recorded for the HTML preview player (below) and is
+**never** interpreted by the compiler or renderer. Frame 0 has no declared id.
 
 ## Authoring frames
 
@@ -98,6 +98,7 @@ px frame add --file walk.px.json --from 0 --id step --duration 120
 px frame set-duration --file walk.px.json --frame step --duration 80
 px frame list --file walk.px.json
 px render --file walk.px.json --out walk.png --export
+px render --file walk.px.json --out walk.png --html
 ```
 
 The first command deep-clones frame 0 into a new declared frame (frame 0 is
@@ -108,7 +109,9 @@ written beside `walk.png`. The sheet meta's `sheet` block records each frame's
 index, id, position, size, trim, origin and duration, and the additive
 `timeline` block (present in both metas) sums the declared durations into
 `start_ms` and `total_ms` (frame 0 contributes zero). Repeating the same
-authoring commands yields byte-identical recipes and sheets.
+authoring commands yields byte-identical recipes and sheets. The same recipe
+rendered with `--html` also writes the animated preview `walk.html` beside
+`walk.png` (see below).
 
 ## What `render` writes
 
@@ -208,8 +211,9 @@ adding a `duration_ms` key. A fully undurated recipe still emits `timeline`, wit
 every `start_ms` and `total_ms` equal to `0`. A single-frame recipe (including a
 1.4 recipe with no `frames`) emits **no** `timeline` key at all, so its metadata
 stays byte-identical to the pre-animation projection. `v` and every pre-existing
-metadata field keep their values; `duration` is recorded, never interpreted by
-the renderer, and no recipe schema or version changed.
+metadata field keep their values; `duration` is recorded and never interpreted by
+the renderer — only the HTML preview player interprets it — and no recipe
+schema or version changed.
 
 ## The onion view
 
@@ -234,3 +238,36 @@ The view is reachable from both surfaces with identical envelopes and bytes:
 `px_render` with `{file, out, onion: <index>}` over MCP. The MCP `onion`
 parameter is an optional integer published in `px_render` — the view adds no
 tool or verb of its own.
+
+## The animated HTML preview
+
+`px render --file <recipe> --out <png> --html` writes a sibling `<stem>.html`
+beside the PNG, with the stem derived from `--out` exactly as the sheet path is.
+Over MCP, `px_render` with `html: true` writes the byte-identical artifact for
+the same recipe and inputs through the same builder. For the `walk` recipe
+above, the render writes `walk.html` beside `walk.png`. The envelope gains one
+additive payload key, `preview`, reporting `{out, bytes, sha256}`; without
+`--html` (or `html: true`) nothing changes and no preview is written.
+
+Every compiled frame is embedded in order — frame 0 (the top-level layers),
+then each declared frame — each encoded through the same deterministic PNG
+pipeline as the sheet. The file is fully self-contained: inline CSS and
+JavaScript with the frames as base64 data URIs, no external references, and no
+network needed to open it. A static (single-frame) recipe still gets a
+one-frame player.
+
+Timing is a player-layer rule only. A frame's declared `duration` (in
+milliseconds) is its hold time; a frame with no declared duration holds
+100 ms, including frame 0, which cannot declare one. The compiler and renderer
+never interpret `duration`, and the recipe and meta timeline are unchanged.
+
+The player offers play/pause, a loop toggle (on by default; with loop off,
+playback stops on the last frame) and previous/next step controls. Frames play
+over a checkerboard backdrop with pixelated integer scaling fitted to the
+window (minimum factor 1). The output is a pure function of the recipe: the
+same recipe yields byte-identical HTML, with no timestamps, paths or random
+ids, matching the sheet contract above.
+
+`--html` cannot be combined with the judgement views (`--blockout`, `--values`
+or `--onion`); that combination is rejected with `E_USAGE` before anything is
+written. It can be combined with `--debug` and `--export`.

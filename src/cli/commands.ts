@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { briefScaffold } from '../brief/index.js';
 import {
+  type CompiledFrame,
   type CompiledRecipe,
   compileRecipe,
   compileRecipeFrames,
@@ -72,6 +73,7 @@ import { parseStepCount, synthesizeFamily } from '../palettes/synthesize.js';
 import { BACKDROP_FORMS, renderDebugSheet } from '../render/debug/sheet.js';
 import { rasterizeSlots } from '../render/flatten.js';
 import { decodePng, encodePng } from '../render/png.js';
+import { buildPreviewHtml, type PreviewFrame } from '../render/preview.js';
 import { renderRecipe, sha256Hex } from '../render/render.js';
 import {
   BLOCKOUT_BANDS,
@@ -1171,6 +1173,12 @@ export function runRender(args: ParsedArgs, cwd: string): Record<string, unknown
       'Ask for a view on its own, e.g. px render --file hero.px.json --out hero.png --blockout.',
     );
   }
+  if (view !== undefined && args.html) {
+    throw usageError(
+      'Render views cannot be combined with --html',
+      'Ask for a view on its own, or drop the view to write the animated preview beside the PNG.',
+    );
+  }
   const { recipe, warnings, design, baseDir } = readSource(resolve(cwd, file), file);
   let effective = recipe;
   if (args.swap.length > 0) {
@@ -1272,6 +1280,9 @@ export function runRender(args: ParsedArgs, cwd: string): Record<string, unknown
     ) {
       payload.sheet = writeSheet(args.out, recipe, result.compiled, effective, cwd);
     }
+  }
+  if (args.html) {
+    payload.preview = writePreview(args.out, effective, compiledFrames, cwd);
   }
   return payload;
 }
@@ -1430,6 +1441,45 @@ function writeDebugSheet(
 /** `hero.png` pairs with `hero.sheet.png`; the normal PNG stays frame 0. */
 export function sheetPath(out: string): string {
   return out.endsWith('.png') ? `${out.slice(0, -'.png'.length)}.sheet.png` : `${out}.sheet.png`;
+}
+
+/** `hero.png` pairs with `hero.html`; a non-PNG out gains the `.html` suffix. */
+export function previewPath(out: string): string {
+  return out.endsWith('.png') ? `${out.slice(0, -'.png'.length)}.html` : `${out}.html`;
+}
+
+/**
+ * `--html` writes the animated preview beside the PNG: every compiled frame in
+ * order, PNG-encoded exactly as the sheet encodes it, with declared durations
+ * where the recipe declares them. A static recipe previews its single frame 0.
+ * The write is ungated: lint gates only the `--export` sheet artifacts.
+ */
+function writePreview(
+  out: string,
+  recipe: Recipe,
+  compiledFrames: readonly CompiledFrame[],
+  cwd: string,
+): Record<string, unknown> {
+  const declared = recipe.frames ?? [];
+  const frames: PreviewFrame[] = compiledFrames.map((frame) => {
+    const rgba = rasterizeSlots(
+      frame.compiled.flattened,
+      frame.compiled.width,
+      frame.compiled.height,
+      frame.compiled.slots,
+    );
+    const png = encodePng(frame.compiled.width, frame.compiled.height, rgba);
+    const duration = frame.index === 0 ? undefined : declared[frame.index - 1]?.duration;
+    return duration === undefined ? { png } : { png, duration };
+  });
+  const html = new TextEncoder().encode(buildPreviewHtml(frames));
+  const htmlFile = previewPath(out);
+  writeOut(resolve(cwd, htmlFile), html);
+  return {
+    out: htmlFile,
+    bytes: html.length,
+    sha256: sha256Hex(html),
+  };
 }
 
 export interface SheetRender {

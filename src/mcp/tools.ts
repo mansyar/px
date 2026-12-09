@@ -315,7 +315,7 @@ export const TOOL_DEFINITIONS: Tool[] = [
   {
     name: 'px_render',
     description:
-      'Write the 1x PNG and return it, with findings and optional metadata. With export=true on a framed recipe (version 1.4 with frames), also writes a single-row <stem>.sheet.png and an additive <stem>.sheet.meta.json beside the normal PNG; the normal PNG stays frame 0 and is unchanged. With --onion <index> on a framed recipe, writes a sibling <stem>.onion<index>.png prev/selected/next strip instead; the normal PNG stays frame 0 and is unchanged.',
+      'Write the 1x PNG and return it, with findings and optional metadata. With export=true on a framed recipe (version 1.4 with frames), also writes a single-row <stem>.sheet.png and an additive <stem>.sheet.meta.json beside the normal PNG; the normal PNG stays frame 0 and is unchanged. With html=true, also writes a self-contained animated HTML preview at <stem>.html carrying every frame in order (a static recipe gets a one-frame player); the normal PNG stays frame 0 and is unchanged. With --onion <index> on a framed recipe, writes a sibling <stem>.onion<index>.png prev/selected/next strip instead; the normal PNG stays frame 0 and is unchanged.',
     inputSchema: schema(
       {
         file: FILE,
@@ -327,6 +327,12 @@ export const TOOL_DEFINITIONS: Tool[] = [
             'Panel B backdrop: a #rrggbb hex colour, or null for a transparent panel. Requires debug.',
         },
         export: { type: 'boolean', default: false },
+        html: {
+          type: 'boolean',
+          default: false,
+          description:
+            'Also write an animated HTML preview beside the PNG at <stem>.html, playing every frame in order with declared durations (100ms where a frame declares none). A static recipe gets a one-frame player. Cannot combine with blockout, values or onion.',
+        },
         swap: {
           description:
             'Family swaps as from=to entries, an array or a comma-separated string. Applied to the rendered palette and the exported manifest; the recipe file is untouched.',
@@ -565,6 +571,7 @@ export function argvFor(tool: string, params: Params): string[] {
         flag(argv, 'backdrop', str(params.backdrop));
       }
       booleanFlag(argv, 'export', params.export);
+      booleanFlag(argv, 'html', params.html);
       repeatedFlag(argv, 'swap', params.swap);
       booleanFlag(argv, 'blockout', params.blockout);
       flag(argv, 'values', str(params.values));
