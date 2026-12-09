@@ -7,7 +7,14 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import {
+  EMBEDDED_STYLE_PATH,
+  normalizeDesign,
+  resolveDesign,
+  resolveStyleStrictDefault,
+} from '../../src/core/design.js';
 import { parseRecipe } from '../../src/core/recipe/parse.js';
+import { serializeRecipe } from '../../src/core/recipe/serialize.js';
 
 const dirs: string[] = [];
 
@@ -192,5 +199,206 @@ describe('project style inheritance', () => {
       writeStyle(dir, 'px.style.json', { strict: bad });
       expect(codeOf(() => parseRecipe(recipe(), { baseDir: dir }))).toBe('E_BAD_PARAM');
     }
+  });
+});
+
+describe('embedded style_snapshot', () => {
+  function snapshotStyle(overrides: Record<string, unknown> = {}) {
+    return {
+      allowed_ramps: ['brass', 'glass'],
+      edge_vocabulary: ['none', 'outline', 'shadow', 'highlight'],
+      default_light: 'top-left',
+      min_contrast: 2,
+      value_rules: { hero: 5 },
+      ...overrides,
+    };
+  }
+
+  function errorOf(run: () => unknown): { code?: string; message?: string } {
+    try {
+      run();
+    } catch (error) {
+      return error as { code?: string; message?: string };
+    }
+    return {};
+  }
+
+  it('resolves an @project snapshot with no adjacent style file', () => {
+    const dir = makeDir();
+    const snapshot = snapshotStyle();
+    const parsed = parseRecipe(recipe({ style_snapshot: snapshot }), { baseDir: dir });
+    expect(parsed.recipe.design?.light).toBe('top-left');
+    expect(parsed.design?.style.defaultLight).toBe('top-left');
+    expect(parsed.design?.stylePath).toBe(EMBEDDED_STYLE_PATH);
+    expect(EMBEDDED_STYLE_PATH).toContain('style_snapshot');
+    expect(parsed.recipe.design?.style).toBe('@project');
+    expect(parsed.recipe.design?.style_snapshot).toEqual(snapshot);
+  });
+
+  it('prefers the embedded snapshot over an adjacent px.style.json', () => {
+    const dir = makeDir();
+    writeStyle(dir);
+    const parsed = parseRecipe(
+      recipe({ style_snapshot: snapshotStyle({ default_light: 'top-right' }) }),
+      { baseDir: dir },
+    );
+    expect(parsed.recipe.design?.light).toBe('top-right');
+    expect(parsed.design?.stylePath).toBe(EMBEDDED_STYLE_PATH);
+  });
+
+  it('lets an explicit style path win and ignores the snapshot', () => {
+    const dir = makeDir();
+    writeStyle(dir, 'studio.style.json', { default_light: 'bottom-left' });
+    const snapshot = snapshotStyle({ default_light: 'top-left', surprise: true });
+    const parsed = parseRecipe(recipe({ style: 'studio.style.json', style_snapshot: snapshot }), {
+      baseDir: dir,
+    });
+    expect(parsed.recipe.design?.light).toBe('bottom-left');
+    expect(parsed.design?.stylePath).toBe(join(dir, 'studio.style.json'));
+    expect(parsed.recipe.design?.style_snapshot).toEqual(snapshot);
+  });
+
+  it('reads the adjacent file unchanged when no snapshot is present', () => {
+    const dir = makeDir();
+    writeStyle(dir);
+    const parsed = parseRecipe(recipe(), { baseDir: dir });
+    expect(parsed.recipe.design?.light).toBe('bottom-right');
+    expect(parsed.design?.stylePath).toBe(join(dir, 'px.style.json'));
+    expect(parsed.recipe.design?.style_snapshot).toBeUndefined();
+    expect(serializeRecipe(parsed.recipe)).not.toContain('style_snapshot');
+  });
+
+  it('rejects a snapshot with an unknown key and never falls back to the file', () => {
+    const dir = makeDir();
+    writeStyle(dir);
+    const error = errorOf(() =>
+      parseRecipe(recipe({ style_snapshot: snapshotStyle({ surprise: true }) }), {
+        baseDir: dir,
+      }),
+    );
+    expect(error.code).toBe('E_BAD_PARAM');
+    expect(error.message).toContain('style_snapshot');
+  });
+
+  it('names the recipe in a malformed snapshot error through parseRecipe', () => {
+    const dir = makeDir();
+    writeStyle(dir);
+    const text = recipe({ style_snapshot: snapshotStyle({ surprise: true }) });
+    const doc = JSON.parse(text) as Record<string, unknown>;
+    (doc.meta as Record<string, unknown>).name = 'named-lantern';
+    const error = errorOf(() => parseRecipe(JSON.stringify(doc), { baseDir: dir }));
+    expect(error.code).toBe('E_BAD_PARAM');
+    expect(error.message).toContain('named-lantern');
+    expect(error.message).toContain('style_snapshot');
+  });
+
+  it('names the recipe label in a malformed snapshot error from resolveDesign', () => {
+    const dir = makeDir();
+    const error = errorOf(() =>
+      resolveDesign(
+        {
+          subject: 'lantern',
+          hierarchy: ['body'],
+          values: { body: 3 },
+          edges: { silhouette: 'outline', material: 'shadow', detail: 'highlight' },
+          materials: ['brass'],
+          style: '@project',
+          style_snapshot: snapshotStyle({ strict: 'yes' }),
+        },
+        dir,
+        'direct-lantern.px.json',
+      ),
+    );
+    expect(error.code).toBe('E_BAD_PARAM');
+    expect(error.message).toContain('direct-lantern.px.json');
+    expect(error.message).toContain('style_snapshot');
+  });
+
+  it('rejects a non-object snapshot under an explicit style path', () => {
+    const dir = makeDir();
+    writeStyle(dir, 'studio.style.json', { default_light: 'bottom-left' });
+    const error = errorOf(() =>
+      parseRecipe(recipe({ style: 'studio.style.json', style_snapshot: 'embedded.json' }), {
+        baseDir: dir,
+      }),
+    );
+    expect(error.code).toBe('E_BAD_PARAM');
+    expect(error.message).toContain('style_snapshot');
+  });
+
+  it('rejects snapshots with wrong-typed values', () => {
+    for (const bad of [
+      snapshotStyle({ strict: 'yes' }),
+      snapshotStyle({ min_contrast: 'high' }),
+      snapshotStyle({ allowed_ramps: 'brass' }),
+    ]) {
+      const dir = makeDir();
+      writeStyle(dir);
+      const error = errorOf(() => parseRecipe(recipe({ style_snapshot: bad }), { baseDir: dir }));
+      expect(error.code).toBe('E_BAD_PARAM');
+      expect(error.message).toContain('style_snapshot');
+    }
+  });
+
+  it('rejects a non-object snapshot at the shape check', () => {
+    const error = errorOf(() =>
+      parseRecipe(recipe({ style_snapshot: 'embedded.json' }), { baseDir: makeDir() }),
+    );
+    expect(error.code).toBe('E_BAD_PARAM');
+    expect(error.message).toContain('style_snapshot');
+  });
+
+  it('checks snapshot shape only in normalizeDesign, leaving style rules to resolution', () => {
+    const design = {
+      subject: 'lantern',
+      light: 'top-left',
+      hierarchy: ['body'],
+      values: { body: 3 },
+      edges: { silhouette: 'outline', material: 'shadow', detail: 'highlight' },
+      materials: ['brass'],
+      style: '@project',
+    };
+    expect(() =>
+      normalizeDesign({ ...design, style_snapshot: snapshotStyle({ surprise: true }) }),
+    ).not.toThrow();
+    expect(normalizeDesign({ ...design, style_snapshot: snapshotStyle() }).style_snapshot).toEqual(
+      snapshotStyle(),
+    );
+    expect(
+      codeOf(() => normalizeDesign({ ...design, style_snapshot: ['not', 'an', 'object'] })),
+    ).toBe('E_BAD_PARAM');
+  });
+
+  it('gates the strict default from an embedded strict style with no adjacent file', () => {
+    const dir = makeDir();
+    const parsed = parseRecipe(recipe({ style_snapshot: snapshotStyle({ strict: true }) }), {
+      baseDir: dir,
+    });
+    expect(parsed.design?.style.strict).toBe(true);
+    expect(resolveStyleStrictDefault(dir, parsed.design?.style)).toBe(true);
+    expect(resolveStyleStrictDefault(dir)).toBe(false);
+  });
+
+  it('leaves the strict default off when the embedded snapshot omits strict', () => {
+    const dir = makeDir();
+    const parsed = parseRecipe(recipe({ style_snapshot: snapshotStyle() }), { baseDir: dir });
+    expect(parsed.design?.style.strict).toBeUndefined();
+    expect(resolveStyleStrictDefault(dir, parsed.design?.style)).toBe(false);
+  });
+
+  it('serializes the snapshot deterministically and round-trips without a style file', () => {
+    const snapshot = snapshotStyle();
+    const reversed = Object.fromEntries(Object.entries(snapshot).reverse());
+    const first = parseRecipe(recipe({ style_snapshot: snapshot }), { baseDir: makeDir() });
+    const second = parseRecipe(recipe({ style_snapshot: reversed }), { baseDir: makeDir() });
+    const text = serializeRecipe(first.recipe);
+    expect(text).toBe(serializeRecipe(second.recipe));
+    expect(text).toContain('"style_snapshot"');
+    expect(text.indexOf('"allowed_ramps"')).toBeLessThan(text.indexOf('"default_light"'));
+
+    const roundTripped = parseRecipe(text, { baseDir: makeDir() });
+    expect(roundTripped.recipe.design?.light).toBe('top-left');
+    expect(roundTripped.design?.stylePath).toBe(EMBEDDED_STYLE_PATH);
+    expect(roundTripped.recipe.design?.style_snapshot).toEqual(snapshot);
   });
 });

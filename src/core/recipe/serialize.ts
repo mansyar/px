@@ -38,10 +38,24 @@ function canonicalMeta(recipe: Recipe): Record<string, unknown> {
   return meta;
 }
 
+/** Sort snapshot object keys recursively (arrays keep their order) for FR-16. */
+function canonicalSnapshotValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalSnapshotValue);
+  if (typeof value === 'object' && value !== null) {
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(value).sort()) {
+      out[key] = canonicalSnapshotValue((value as Record<string, unknown>)[key]);
+    }
+    return out;
+  }
+  return value;
+}
+
 /**
  * FR-16: design is written in the fixed DESIGN_FIELDS order immediately after
  * meta, with sorted value keys and sorted edge classes, so a read-write cycle
- * cannot move any byte.
+ * cannot move any byte. An embedded style snapshot is emitted only when
+ * present, with its object keys sorted recursively.
  */
 function canonicalDesign(design: Design): Record<string, unknown> {
   const values: Record<string, number> = {};
@@ -60,10 +74,15 @@ function canonicalDesign(design: Design): Record<string, unknown> {
     edges,
     materials: [...design.materials],
     style: design.style,
+    style_snapshot:
+      design.style_snapshot === undefined
+        ? undefined
+        : canonicalSnapshotValue(design.style_snapshot),
   };
   const out: Record<string, unknown> = {};
   for (const field of DESIGN_FIELDS) {
-    out[field] = fields[field];
+    const value = fields[field];
+    if (value !== undefined) out[field] = value;
   }
   return out;
 }

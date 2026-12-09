@@ -23,6 +23,17 @@ const DESIGN = {
   style: '@project',
 };
 
+/** The px.style.json written by makeDir, embedded whole at init (FR-1). */
+const STYLE_SNAPSHOT = {
+  allowed_ramps: ['ink'],
+  edge_vocabulary: ['none', 'outline', 'shadow', 'highlight'],
+  default_light: 'bottom-right',
+  min_contrast: 2,
+  value_rules: {},
+};
+
+const WRITTEN_DESIGN = { ...DESIGN, style_snapshot: STYLE_SNAPSHOT };
+
 function makeDir(): string {
   const dir = mkdtempSync(join(tmpdir(), 'px-author-'));
   dirs.push(dir);
@@ -94,7 +105,7 @@ describe('design authoring', () => {
     const text = readFileSync(join(dir, 'hero.px.json'), 'utf8');
     const written = JSON.parse(text) as Record<string, unknown>;
     expect(written.version).toBe('1.2');
-    expect(written.design).toEqual(DESIGN);
+    expect(written.design).toEqual(WRITTEN_DESIGN);
     expect(Object.keys(written)).toEqual([
       'version',
       'meta',
@@ -112,9 +123,9 @@ describe('design authoring', () => {
     const out = io(dir);
     expect(runCli([...initArgs(), '--design', 'intent.json'], out)).toBe(EXIT_OK);
     const written = JSON.parse(readFileSync(join(dir, 'hero.px.json'), 'utf8')) as {
-      design: typeof DESIGN;
+      design: typeof WRITTEN_DESIGN;
     };
-    expect(written.design).toEqual(DESIGN);
+    expect(written.design).toEqual(WRITTEN_DESIGN);
   });
 
   it('publishes --design in help', () => {
@@ -168,9 +179,9 @@ describe('design authoring', () => {
     expect(existsSync(join(dir, 'mcp.px.json'))).toBe(true);
     const written = JSON.parse(readFileSync(join(dir, 'mcp.px.json'), 'utf8')) as {
       version: string;
-      design: typeof DESIGN;
+      design: typeof WRITTEN_DESIGN;
     };
     expect(written.version).toBe('1.2');
-    expect(written.design).toEqual(DESIGN);
+    expect(written.design).toEqual(WRITTEN_DESIGN);
   });
 });

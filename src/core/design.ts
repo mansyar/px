@@ -28,6 +28,13 @@ import {
 /** The style file name resolved by `"style": "@project"`. */
 export const STYLE_FILE_NAME = 'px.style.json';
 
+/**
+ * `stylePath` reported when the style came from an embedded
+ * `design.style_snapshot` rather than a file on disk. It is a sentinel
+ * naming the recipe field, not a readable path: no file backs the style.
+ */
+export const EMBEDDED_STYLE_PATH = 'recipe design.style_snapshot (embedded)';
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -127,6 +134,35 @@ function normalizeValues(value: unknown): Record<string, number> {
   return values;
 }
 
+/** Deep-copy JSON-shaped snapshot data so a parsed recipe never aliases caller input. */
+function cloneJsonValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(cloneJsonValue);
+  if (isRecord(value)) {
+    const out: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value)) {
+      out[key] = cloneJsonValue(entry);
+    }
+    return out;
+  }
+  return value;
+}
+
+/**
+ * Shape-check an embedded style snapshot only. Deeper style rules run at
+ * resolve time through parseProjectStyle so a malformed embed fails loudly
+ * there rather than silently falling back to a style file.
+ */
+function styleSnapshot(value: unknown): Record<string, unknown> {
+  if (!isRecord(value)) {
+    throw new PxError(
+      'E_BAD_PARAM',
+      'design.style_snapshot must be an object',
+      'design.style_snapshot is a whole px.style.json object embedded in the recipe.',
+    );
+  }
+  return cloneJsonValue(value) as Record<string, unknown>;
+}
+
 /**
  * Parse the structural shape of a `design` block. Light and value checks need
  * no style file or part table, so they live here; the checks that do need them
@@ -151,7 +187,7 @@ export function normalizeDesign(raw: unknown): Design {
     throw new PxError('E_BAD_PARAM', 'design.hierarchy must name at least one part');
   }
 
-  return {
+  const design: Design = {
     subject: nonEmptyString(raw.subject, 'subject'),
     light: light as LightDir,
     hierarchy,
@@ -160,6 +196,10 @@ export function normalizeDesign(raw: unknown): Design {
     materials: stringList(raw.materials, 'materials'),
     style: nonEmptyString(raw.style, 'style'),
   };
+  if (raw.style_snapshot !== undefined) {
+    design.style_snapshot = styleSnapshot(raw.style_snapshot);
+  }
+  return design;
 }
 
 /** The constraints a project style file supplies (FR-3). */
@@ -288,12 +328,55 @@ export interface ResolvedDesign {
 }
 
 /**
+ * Parse an embedded snapshot with the same closed rules as a style file. A
+ * malformed snapshot is an error naming the recipe's design.style_snapshot;
+ * it never falls back to an adjacent px.style.json.
+ */
+function embeddedStylePath(recipeLabel?: string): string {
+  return recipeLabel === undefined || recipeLabel === ''
+    ? EMBEDDED_STYLE_PATH
+    : `recipe ${JSON.stringify(recipeLabel)} design.style_snapshot (embedded)`;
+}
+
+function parseEmbeddedStyle(snapshot: unknown, recipeLabel?: string): ProjectStyle {
+  const embeddedPath = embeddedStylePath(recipeLabel);
+  if (!isRecord(snapshot)) {
+    throw new PxError(
+      'E_BAD_PARAM',
+      `${embeddedPath}: design.style_snapshot must be an object`,
+      'design.style_snapshot is a whole px.style.json object embedded in the recipe.',
+    );
+  }
+  try {
+    return parseProjectStyle(JSON.stringify(snapshot), embeddedPath);
+  } catch (error) {
+    if (error instanceof PxError) {
+      let message = error.message;
+      if (!message.includes('style_snapshot')) {
+        message = `${embeddedPath}: ${message}`;
+      }
+      if (recipeLabel !== undefined && recipeLabel !== '' && !message.includes(recipeLabel)) {
+        message = `${embeddedPath}: ${message}`;
+      }
+      throw new PxError(
+        error.code,
+        message,
+        error.hint.split(STYLE_FILE_NAME).join('design.style_snapshot'),
+      );
+    }
+    throw error;
+  }
+}
+
+/**
  * Resolve a raw design block against its style and normalize it. Style values
  * are defaults only: an explicit field always wins, and a required field that
  * is still absent is an error rather than a guess. The base directory is passed
- * in by the caller so CLI and MCP resolve the same file.
+ * in by the caller so CLI and MCP resolve the same file. Style precedence: an
+ * explicit style path wins; `@project` with an embedded style_snapshot parses
+ * the snapshot; `@project` without one reads the adjacent px.style.json.
  */
-export function resolveDesign(raw: unknown, baseDir: string): ResolvedDesign {
+export function resolveDesign(raw: unknown, baseDir: string, recipeLabel?: string): ResolvedDesign {
   if (!isRecord(raw)) {
     throw new PxError('E_BAD_PARAM', 'design must be an object');
   }
@@ -301,12 +384,19 @@ export function resolveDesign(raw: unknown, baseDir: string): ResolvedDesign {
   if (typeof styleRef !== 'string' || styleRef === '') {
     throw new PxError('E_BAD_PARAM', 'design.style is required, e.g. "@project"');
   }
-  const stylePath =
-    styleRef === PROJECT_STYLE ? resolve(baseDir, STYLE_FILE_NAME) : resolve(baseDir, styleRef);
-  if (!existsSync(stylePath)) {
-    throw new PxError('E_STYLE_MISSING', `Style file not found: ${stylePath}`);
+  let style: ProjectStyle;
+  let stylePath: string;
+  if (styleRef === PROJECT_STYLE && raw.style_snapshot !== undefined) {
+    style = parseEmbeddedStyle(raw.style_snapshot, recipeLabel);
+    stylePath = EMBEDDED_STYLE_PATH;
+  } else {
+    stylePath =
+      styleRef === PROJECT_STYLE ? resolve(baseDir, STYLE_FILE_NAME) : resolve(baseDir, styleRef);
+    if (!existsSync(stylePath)) {
+      throw new PxError('E_STYLE_MISSING', `Style file not found: ${stylePath}`);
+    }
+    style = parseProjectStyle(readFileSync(stylePath, 'utf8'), stylePath);
   }
-  const style = parseProjectStyle(readFileSync(stylePath, 'utf8'), stylePath);
 
   const merged: Record<string, unknown> = { ...raw };
   if (merged.light === undefined) {

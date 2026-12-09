@@ -132,7 +132,7 @@ export const TOOL_DEFINITIONS: Tool[] = [
   {
     name: 'px_init',
     description:
-      'Create a recipe with a palette, one layer, and a centred pivot anchor. Declare parts here if you intend to tag ops with "part": an op naming a part that is not declared raises E_PART_UNKNOWN.',
+      'Create a recipe with a palette, one layer, and a centred pivot anchor. Declare parts here if you intend to tag ops with "part": an op naming a part that is not declared raises E_PART_UNKNOWN. When the design style is "@project", the resolved px.style.json is embedded into the recipe as design.style_snapshot, so the recipe renders identically after being moved alone; an explicit style path is not embedded.',
     inputSchema: schema(
       {
         file: FILE,
@@ -155,7 +155,7 @@ export const TOOL_DEFINITIONS: Tool[] = [
         },
         design: {
           description:
-            'Authoritative design intent, as an inline object or a path to a JSON file. It declares subject, light, hierarchy, values (1-5 per part), edges (silhouette, material, detail), materials and style ("@project" inherits px.style.json). Declaring it writes schema 1.2.',
+            'Authoritative design intent, as an inline object or a path to a JSON file. It declares subject, light, hierarchy, values (1-5 per part), edges (silhouette, material, detail), materials and style ("@project" inherits px.style.json and embeds the resolved style as design.style_snapshot at init; an explicit style path is not embedded). Declaring it writes schema 1.2.',
           anyOf: [{ type: 'object' }, { type: 'string' }],
         },
         profile: {
