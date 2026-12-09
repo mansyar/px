@@ -71,13 +71,16 @@ The primary appends after acceptance:
 - **Covers:** FR-8, AC-8, AC-9, NFR-1, NFR-2
 - **Touches:** `docs/animation.md`, `conductor/tech-stack.md`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** verified
+**Result:** verified
+**Checkpoint:** 9a92609
+**Evidence:** conductor/tracks/20261209-animated-html-preview/verification/phase-3.md
 
-- [ ] **P3.T1: Documentation** — covers: FR-8, AC-9
-  - [ ] **P3.T1.1: `docs/animation.md` preview section** — `--html` / MCP usage, duration/default-hold semantics, controls, determinism note
-  - [ ] **P3.T1.2: Dated tech-stack note** — preview builder added to the render layer record
-- [ ] **P3.T2: Final verification** — covers: AC-8, NFR-2
-  - [ ] **P3.T2.1: Full `pnpm verify`** — typecheck, lint, tests (incl. pre-existing goldens), build all pass on the final tree
+- [x] **P3.T1: Documentation** — covers: FR-8, AC-9
+  - [x] **P3.T1.1: `docs/animation.md` preview section** — `--html` / MCP usage, duration/default-hold semantics, controls, determinism note
+  - [x] **P3.T1.2: Dated tech-stack note** — preview builder added to the render layer record
+- [x] **P3.T2: Final verification** — covers: AC-8, NFR-2
+  - [x] **P3.T2.1: Full `pnpm verify`** — typecheck, lint, tests (incl. pre-existing goldens), build all pass on the final tree
 
 <!--
 The primary appends after acceptance:
