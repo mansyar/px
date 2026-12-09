@@ -50,3 +50,5 @@
 
 - [x] **Track: Animation Agent Legibility Verification** — [20261121-animation-agent-legibility](./archive/20261121-animation-agent-legibility/index.md) — chore — high
 
+- [~] **Track: Quality Gate Hygiene** — [20261209-quality-gate-hygiene](./tracks/20261209-quality-gate-hygiene/index.md) — chore — high
+
