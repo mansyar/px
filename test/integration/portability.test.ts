@@ -2,8 +2,8 @@ import {
   copyFileSync,
   existsSync,
   mkdtempSync,
-  readFileSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -62,7 +62,11 @@ const STYLE = {
   value_rules: { body: 5 },
 };
 
-function writeStyle(dir: string, overrides: Record<string, unknown> = {}, file = 'px.style.json'): void {
+function writeStyle(
+  dir: string,
+  overrides: Record<string, unknown> = {},
+  file = 'px.style.json',
+): void {
   writeFileSync(join(dir, file), JSON.stringify({ ...STYLE, ...overrides }));
 }
 
@@ -79,7 +83,9 @@ function designInput(overrides: Record<string, unknown> = {}): Record<string, un
 }
 
 const PARTS = JSON.stringify({ body: { material: 'steel' } });
-const OPS = JSON.stringify([{ op: 'rect', x: 2, y: 2, w: 8, h: 8, color: 'steel.base', part: 'body' }]);
+const OPS = JSON.stringify([
+  { op: 'rect', x: 2, y: 2, w: 8, h: 8, color: 'steel.base', part: 'body' },
+]);
 
 function initHero(dir: string, overrides: Record<string, unknown> = {}): RunResult {
   return runIn(dir, [

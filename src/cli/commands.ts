@@ -12,7 +12,13 @@ import {
   compileRecipeFrames,
   type Deviation,
 } from '../core/compile.js';
-import { type ResolvedDesign, resolveDesign, resolveStyleStrictDefault } from '../core/design.js';
+import {
+  EMBEDDED_STYLE_PATH,
+  type ProjectStyle,
+  type ResolvedDesign,
+  resolveDesign,
+  resolveStyleStrictDefault,
+} from '../core/design.js';
 import { diffRgba } from '../core/diff.js';
 import { causeMessage, PxError, type PxWarning } from '../core/errors.js';
 import type { CleanupReport } from '../core/ops/index.js';
@@ -43,6 +49,7 @@ import {
   LATEST_RECIPE_VERSION,
   type Palette,
   type Parts,
+  PROJECT_STYLE,
   RAMP_ROLES,
   type RawOp,
   RECIPE_VERSION,
@@ -322,6 +329,27 @@ function partsFromFlag(value: string | undefined, cwd: string): Parts | undefine
 }
 
 /**
+ * The resolved @project style re-serialized under its snake_case file keys for
+ * the snapshot frozen into a new recipe (FR-1). The canonical serializer sorts
+ * the snapshot keys, so the embed is deterministic.
+ */
+function projectStyleSnapshot(style: ProjectStyle): Record<string, unknown> {
+  const snapshot: Record<string, unknown> = {
+    allowed_ramps: [...style.allowedRamps],
+    edge_vocabulary: [...style.edgeVocabulary],
+    min_contrast: style.minContrast,
+    value_rules: style.valueRules,
+  };
+  if (style.defaultLight !== undefined) {
+    snapshot.default_light = style.defaultLight;
+  }
+  if (style.strict !== undefined) {
+    snapshot.strict = style.strict;
+  }
+  return snapshot;
+}
+
+/**
  * `--design` takes an inline JSON object or a path to one, resolved against the
  * caller cwd. Resolution happens here, at authoring time, so the style file is
  * read from the same directory the CLI was invoked from.
@@ -359,7 +387,17 @@ function designFromFlag(value: string | undefined, cwd: string): Design | undefi
       'Check for a trailing comma, a missing quote, or an unquoted key.',
     );
   }
-  return resolveDesign(raw, cwd).design;
+  const resolved = resolveDesign(raw, cwd);
+  const design = resolved.design;
+  // Capture at init (FR-1): a style inherited from the @project file is frozen
+  // into the recipe so it renders identically after being moved alone, and
+  // later edits to px.style.json never rewrite an existing recipe. An explicit
+  // style path keeps resolving to its file (no snapshot), and a snapshot
+  // already present in the design input is left as authored.
+  if (design.style === PROJECT_STYLE && resolved.stylePath !== EMBEDDED_STYLE_PATH) {
+    design.style_snapshot = projectStyleSnapshot(resolved.style);
+  }
+  return design;
 }
 
 function defaultName(file: string): string {
