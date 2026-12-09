@@ -138,7 +138,7 @@ function lzwEncode(indices: Uint8Array, minimumCodeSize: number): Uint8Array {
       decoderHasPrevious = true;
     } else {
       decoderNextCode += 1;
-      if (decoderNextCode === (1 << codeSize) && codeSize < 12) {
+      if (decoderNextCode === 1 << codeSize && codeSize < 12) {
         codeSize += 1;
       }
     }
@@ -253,7 +253,7 @@ export function encodeGif(frames: readonly GifFrame[], slots: SlotTable): Uint8A
     gctSize <<= 1;
   }
   let paletteBits = 1;
-  while ((1 << paletteBits) < gctSize) {
+  while (1 << paletteBits < gctSize) {
     paletteBits += 1;
   }
   const minimumCodeSize = Math.max(2, paletteBits);

@@ -289,11 +289,7 @@ function parseGif(bytes: Uint8Array): ParsedGif {
         height: imageHeight,
         descriptorPacked,
         minCodeSize,
-        indices: lzwDecode(
-          minCodeSize,
-          Uint8Array.from(compressedParts),
-          imageWidth * imageHeight,
-        ),
+        indices: lzwDecode(minCodeSize, Uint8Array.from(compressedParts), imageWidth * imageHeight),
       });
       continue;
     }
@@ -509,9 +505,7 @@ describe('GIF encoder core', () => {
       [frame([0, 1, -1, 2], 2, 2), frame([2, 1, 0, -1], 2, 2, 250)],
       rgbSlots,
     );
-    expect(sha256(bytes)).toBe(
-      'a90b47e771103e295d0c0920ade52d1646f1e7805e2c02e399f2b86d8e780971',
-    );
+    expect(sha256(bytes)).toBe('a90b47e771103e295d0c0920ade52d1646f1e7805e2c02e399f2b86d8e780971');
     expect(bytes[bytes.length - 1]).toBe(0x3b);
   });
 

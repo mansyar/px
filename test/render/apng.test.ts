@@ -9,18 +9,9 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import type { PxError } from '../../src/core/errors.js';
-import {
-  ANIMATED_DEFAULT_DURATION_MS,
-  frameDurationMs,
-} from '../../src/render/gif.js';
-import {
-  crc32,
-  decodePng,
-  encodeChunk,
-  encodePng,
-  PNG_SIGNATURE,
-} from '../../src/render/png.js';
 import { encodeApng } from '../../src/render/apng.js';
+import { ANIMATED_DEFAULT_DURATION_MS, frameDurationMs } from '../../src/render/gif.js';
+import { crc32, decodePng, encodeChunk, encodePng, PNG_SIGNATURE } from '../../src/render/png.js';
 
 function codeOf(error: unknown): string | undefined {
   return (error as PxError).code;
@@ -365,9 +356,9 @@ describe('APNG builder core', () => {
 
   it('rejects durations that are not positive integers', () => {
     for (const duration of [0, -5, 1.5, Number.NaN]) {
-      expect(
-        thrownCode(() => encodeApng([{ png: pngSolid(1, 1, 1, 1, 1), duration }])),
-      ).toBe('E_BAD_PARAM');
+      expect(thrownCode(() => encodeApng([{ png: pngSolid(1, 1, 1, 1, 1), duration }]))).toBe(
+        'E_BAD_PARAM',
+      );
     }
   });
 
@@ -376,9 +367,7 @@ describe('APNG builder core', () => {
       { png: pngSolid(2, 1, 255, 0, 0) },
       { png: pngSolid(2, 1, 0, 255, 0), duration: 250 },
     ]);
-    expect(sha256(bytes)).toBe(
-      '3c537af23c8da2423ee0db5cae0ad88a79ab7edd387d19eeb62abe1034815885',
-    );
+    expect(sha256(bytes)).toBe('3c537af23c8da2423ee0db5cae0ad88a79ab7edd387d19eeb62abe1034815885');
   });
 
   it('is byte-identical for identical inputs (FR-8)', () => {
