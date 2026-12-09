@@ -6,8 +6,8 @@
   "priority": "high",
   "depends_on": [],
   "created_at": "2026-12-09T22:54:07+11:00",
-  "updated_at": "2026-12-09T22:54:07+11:00",
-  "current_phase": 1,
+  "updated_at": "2026-12-09T12:06:16Z",
+  "current_phase": 2,
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "chore/20261209-quality-gate-hygiene",
@@ -15,11 +15,11 @@
   "base_sha": "9591e76b7b13b150ea280dd484eee656bb702e0c",
   "progress": {
     "phases_total": 3,
-    "phases_verified": 0,
-    "tasks_total": 9,
-    "tasks_done": 0
+    "phases_verified": 1,
+    "tasks_total": 20,
+    "tasks_done": 8
   },
-  "last_checkpoint": null,
+  "last_checkpoint": "f5de0b9",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",

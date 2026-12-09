@@ -9,16 +9,19 @@
 - **Covers:** FR-1, FR-2, FR-3, AC-1, AC-2, AC-3
 - **Touches:** `test/art/personal/**`, `test/art/personal.test.ts`
 - **Verification:** `pnpm vitest run test/art/personal.test.ts`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** f5de0b9
+- **Evidence:** conductor/tracks/20261209-quality-gate-hygiene/verification/phase-1.md
 
-- [ ] **P1.T1: Author animated sprite asset** — covers: FR-1
-  - [ ] **P1.T1.1: Create `ember-slime` (24×24, 3 frames, design block `@project`) with design note and anchors**
-  - [ ] **P1.T1.2: Record transcript ≤12 calls incl. ≥1 frame call and exactly one strict render; commit digest**
-- [ ] **P1.T2: Author larger scene asset** — covers: FR-1
-  - [ ] **P1.T2.1: Create `forest-shrine` (160×96 landscape, derives `large`) with design note and anchors**
-  - [ ] **P1.T2.2: Record transcript ≤12 calls with exactly one strict render; commit digest**
-- [ ] **P1.T3: Guard test** — covers: FR-3
-  - [ ] **P1.T3.1: `test/art/personal.test.ts` (patterned on `assets-v2.test.ts`): artifact completeness, design resolution, transcript budget/strict-render/frame-call, strict render twice = digest, profile derivation assertions**
+- [x] **P1.T1: Author animated sprite asset** — covers: FR-1
+  - [x] **P1.T1.1: Create `ember-slime` (24×24, 3 frames, design block `@project`) with design note and anchors**
+  - [x] **P1.T1.2: Record transcript ≤12 calls incl. ≥1 frame call and exactly one strict render; commit digest**
+- [x] **P1.T2: Author larger scene asset** — covers: FR-1
+  - [x] **P1.T2.1: Create `forest-shrine` (160×96 landscape, derives `large`) with design note and anchors**
+  - [x] **P1.T2.2: Record transcript ≤12 calls with exactly one strict render; commit digest**
+- [x] **P1.T3: Guard test** — covers: FR-3
+  - [x] **P1.T3.1: `test/art/personal.test.ts` (patterned on `assets-v2.test.ts`): artifact completeness, design resolution, transcript budget/strict-render/frame-call, strict render twice = digest, profile derivation assertions**
 
 ## Phase 2: Calls-report script
 - **Goal:** Read-only report reconciles authoring/inspection/output totals against every transcript.
