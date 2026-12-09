@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   EMBEDDED_STYLE_PATH,
   normalizeDesign,
+  resolveDesign,
   resolveStyleStrictDefault,
 } from '../../src/core/design.js';
 import { parseRecipe } from '../../src/core/recipe/parse.js';
@@ -272,6 +273,52 @@ describe('embedded style_snapshot', () => {
     writeStyle(dir);
     const error = errorOf(() =>
       parseRecipe(recipe({ style_snapshot: snapshotStyle({ surprise: true }) }), {
+        baseDir: dir,
+      }),
+    );
+    expect(error.code).toBe('E_BAD_PARAM');
+    expect(error.message).toContain('style_snapshot');
+  });
+
+  it('names the recipe in a malformed snapshot error through parseRecipe', () => {
+    const dir = makeDir();
+    writeStyle(dir);
+    const text = recipe({ style_snapshot: snapshotStyle({ surprise: true }) });
+    const doc = JSON.parse(text) as Record<string, unknown>;
+    (doc.meta as Record<string, unknown>).name = 'named-lantern';
+    const error = errorOf(() => parseRecipe(JSON.stringify(doc), { baseDir: dir }));
+    expect(error.code).toBe('E_BAD_PARAM');
+    expect(error.message).toContain('named-lantern');
+    expect(error.message).toContain('style_snapshot');
+  });
+
+  it('names the recipe label in a malformed snapshot error from resolveDesign', () => {
+    const dir = makeDir();
+    const error = errorOf(() =>
+      resolveDesign(
+        {
+          subject: 'lantern',
+          hierarchy: ['body'],
+          values: { body: 3 },
+          edges: { silhouette: 'outline', material: 'shadow', detail: 'highlight' },
+          materials: ['brass'],
+          style: '@project',
+          style_snapshot: snapshotStyle({ strict: 'yes' }),
+        },
+        dir,
+        'direct-lantern.px.json',
+      ),
+    );
+    expect(error.code).toBe('E_BAD_PARAM');
+    expect(error.message).toContain('direct-lantern.px.json');
+    expect(error.message).toContain('style_snapshot');
+  });
+
+  it('rejects a non-object snapshot under an explicit style path', () => {
+    const dir = makeDir();
+    writeStyle(dir, 'studio.style.json', { default_light: 'bottom-left' });
+    const error = errorOf(() =>
+      parseRecipe(recipe({ style: 'studio.style.json', style_snapshot: 'embedded.json' }), {
         baseDir: dir,
       }),
     );

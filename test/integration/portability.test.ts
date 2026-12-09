@@ -147,6 +147,49 @@ describe('recipe portability', () => {
     expect(readRecipe(dir).doc.design?.style_snapshot).toEqual(STYLE);
   });
 
+  it('preserves an already-embedded snapshot at init instead of overwriting it', () => {
+    const dir = makeDir('px-portable-authored-');
+    writeStyle(dir);
+    const authoredSnapshot = {
+      ...STYLE,
+      allowed_ramps: ['steel', 'glass'],
+      default_light: 'bottom-right',
+      min_contrast: 4,
+      value_rules: { body: 3 },
+    };
+
+    const init = initHero(dir, { style_snapshot: authoredSnapshot });
+    expect(init.code, init.raw).toBe(0);
+
+    const { doc } = readRecipe(dir);
+    expect(doc.design?.style_snapshot).toEqual(authoredSnapshot);
+    expect(doc.design?.style_snapshot).not.toEqual(STYLE);
+    expect(doc.design?.light).toBe('bottom-right');
+
+    const draw = runIn(dir, ['draw', '--file', 'hero.px.json', '--ops', OPS]);
+    expect(draw.code, draw.raw).toBe(0);
+    expect(readRecipe(dir).doc.design?.style_snapshot).toEqual(authoredSnapshot);
+
+    const rendered = renderHero(dir);
+    expect(rendered.code, rendered.raw).toBe(0);
+    const png = readFileSync(join(dir, 'hero.png'));
+
+    const moved = makeDir('px-portable-authored-moved-');
+    copyFileSync(join(dir, 'hero.px.json'), join(moved, 'hero.px.json'));
+    expect(readdirSync(moved)).toEqual(['hero.px.json']);
+
+    const parsed = parseRecipe(readFileSync(join(moved, 'hero.px.json'), 'utf8'), {
+      baseDir: moved,
+    });
+    expect(parsed.design?.style.defaultLight).toBe('bottom-right');
+    expect(parsed.design?.style.minContrast).toBe(4);
+
+    const rerendered = renderHero(moved);
+    expect(rerendered.code, rerendered.raw).toBe(0);
+    expect(rerendered.envelope.sha256).toBe(rendered.envelope.sha256);
+    expect(readFileSync(join(moved, 'hero.png')).equals(png)).toBe(true);
+  });
+
   it('leaves an explicit-path style unembedded at init', () => {
     const dir = makeDir('px-portable-explicit-');
     writeStyle(dir, { default_light: 'bottom-right' }, 'studio.style.json');

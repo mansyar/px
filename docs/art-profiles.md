@@ -182,7 +182,10 @@ Resolution precedence is fixed, on both surfaces:
 
 1. **Explicit style path wins.** A `design.style` naming a file (anything other
    than `"@project"`) resolves to that file, relative to the recipe's base
-   directory, and any embedded snapshot is ignored entirely — not even parsed.
+   directory. Closed-key style validation of any embedded snapshot is skipped
+   under an explicit path, but a present `design.style_snapshot` must still be
+   an object — `normalizeDesign`'s record shape check applies for every style
+   reference.
 2. **Embedded snapshot.** An `@project` design carrying `design.style_snapshot`
    parses the snapshot, and never reads an adjacent file.
 3. **Adjacent `@project` file.** An `@project` design without a snapshot reads
@@ -201,8 +204,11 @@ The consequences are deliberate:
   closed-key reader as a style file. An unknown key, a wrong-typed value, or a
   missing required key raises a `PxError` naming `design.style_snapshot`, and
   resolution never falls back to an adjacent `px.style.json` — not even a valid
-  one. The one case a malformed snapshot is not read is precedence rule 1: an
-  explicit style path ignores it.
+  one. The one case closed-key style validation of a snapshot is skipped is
+  precedence rule 1: an explicit style path wins without validating the
+  snapshot's style keys. A present non-object `design.style_snapshot` still
+  fails there with `E_BAD_PARAM` naming `style_snapshot`, because the record
+  shape check applies for every style reference.
 - **Explicit-path recipes are not embedded.** Init with an explicit style path
   writes no snapshot; the recipe keeps resolving to that file, and behaves
   exactly as it did before. With no style file resolving at all, nothing is

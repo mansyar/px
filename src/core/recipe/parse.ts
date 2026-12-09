@@ -26,6 +26,18 @@ export type ParseOptions = ValidateOptions & {
   baseDir?: string;
 };
 
+function recipeLabel(raw: unknown): string | undefined {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    return undefined;
+  }
+  const meta = (raw as Record<string, unknown>).meta;
+  if (typeof meta !== 'object' || meta === null || Array.isArray(meta)) {
+    return undefined;
+  }
+  const name = (meta as Record<string, unknown>).name;
+  return typeof name === 'string' && name.trim() !== '' ? name : undefined;
+}
+
 export function parseRecipe(text: string, options: ParseOptions = {}): ParseResult {
   let raw: unknown;
   try {
@@ -44,7 +56,7 @@ export function parseRecipe(text: string, options: ParseOptions = {}): ParseResu
   let resolvedDesign: ResolvedDesign | undefined;
   const { recipe, warnings } = normalizeRecipe(raw, {
     resolveDesign: (design) => {
-      resolvedDesign = resolveDesign(design, options.baseDir ?? process.cwd());
+      resolvedDesign = resolveDesign(design, options.baseDir ?? process.cwd(), recipeLabel(raw));
       return resolvedDesign.design;
     },
   });

@@ -354,7 +354,11 @@ function projectStyleSnapshot(style: ProjectStyle): Record<string, unknown> {
  * caller cwd. Resolution happens here, at authoring time, so the style file is
  * read from the same directory the CLI was invoked from.
  */
-function designFromFlag(value: string | undefined, cwd: string): Design | undefined {
+function designFromFlag(
+  value: string | undefined,
+  cwd: string,
+  recipeLabel?: string,
+): Design | undefined {
   if (value === undefined) {
     return undefined;
   }
@@ -387,7 +391,7 @@ function designFromFlag(value: string | undefined, cwd: string): Design | undefi
       'Check for a trailing comma, a missing quote, or an unquoted key.',
     );
   }
-  const resolved = resolveDesign(raw, cwd);
+  const resolved = resolveDesign(raw, cwd, recipeLabel);
   const design = resolved.design;
   // Capture at init (FR-1): a style inherited from the @project file is frozen
   // into the recipe so it renders identically after being moved alone, and
@@ -423,7 +427,7 @@ export function runInit(args: ParsedArgs, cwd: string): Record<string, unknown> 
   const width = intFlag(args.width, 16, 'width');
   const height = intFlag(args.height, 16, 'height');
   const parts = partsFromFlag(args.parts, cwd);
-  const design = designFromFlag(args.design, cwd);
+  const design = designFromFlag(args.design, cwd, file);
   let palette = paletteFromFlag(args.palette, args.deriveRamps);
   for (const entry of args.synthesize) {
     palette = synthesizeFamily(palette, entry, false);

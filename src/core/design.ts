@@ -332,21 +332,32 @@ export interface ResolvedDesign {
  * malformed snapshot is an error naming the recipe's design.style_snapshot;
  * it never falls back to an adjacent px.style.json.
  */
-function parseEmbeddedStyle(snapshot: unknown): ProjectStyle {
+function embeddedStylePath(recipeLabel?: string): string {
+  return recipeLabel === undefined || recipeLabel === ''
+    ? EMBEDDED_STYLE_PATH
+    : `recipe ${JSON.stringify(recipeLabel)} design.style_snapshot (embedded)`;
+}
+
+function parseEmbeddedStyle(snapshot: unknown, recipeLabel?: string): ProjectStyle {
+  const embeddedPath = embeddedStylePath(recipeLabel);
   if (!isRecord(snapshot)) {
     throw new PxError(
       'E_BAD_PARAM',
-      'design.style_snapshot must be an object',
+      `${embeddedPath}: design.style_snapshot must be an object`,
       'design.style_snapshot is a whole px.style.json object embedded in the recipe.',
     );
   }
   try {
-    return parseProjectStyle(JSON.stringify(snapshot), EMBEDDED_STYLE_PATH);
+    return parseProjectStyle(JSON.stringify(snapshot), embeddedPath);
   } catch (error) {
     if (error instanceof PxError) {
-      const message = error.message.includes('style_snapshot')
-        ? error.message
-        : `${EMBEDDED_STYLE_PATH}: ${error.message}`;
+      let message = error.message;
+      if (!message.includes('style_snapshot')) {
+        message = `${embeddedPath}: ${message}`;
+      }
+      if (recipeLabel !== undefined && recipeLabel !== '' && !message.includes(recipeLabel)) {
+        message = `${embeddedPath}: ${message}`;
+      }
       throw new PxError(
         error.code,
         message,
@@ -365,7 +376,7 @@ function parseEmbeddedStyle(snapshot: unknown): ProjectStyle {
  * explicit style path wins; `@project` with an embedded style_snapshot parses
  * the snapshot; `@project` without one reads the adjacent px.style.json.
  */
-export function resolveDesign(raw: unknown, baseDir: string): ResolvedDesign {
+export function resolveDesign(raw: unknown, baseDir: string, recipeLabel?: string): ResolvedDesign {
   if (!isRecord(raw)) {
     throw new PxError('E_BAD_PARAM', 'design must be an object');
   }
@@ -376,7 +387,7 @@ export function resolveDesign(raw: unknown, baseDir: string): ResolvedDesign {
   let style: ProjectStyle;
   let stylePath: string;
   if (styleRef === PROJECT_STYLE && raw.style_snapshot !== undefined) {
-    style = parseEmbeddedStyle(raw.style_snapshot);
+    style = parseEmbeddedStyle(raw.style_snapshot, recipeLabel);
     stylePath = EMBEDDED_STYLE_PATH;
   } else {
     stylePath =
