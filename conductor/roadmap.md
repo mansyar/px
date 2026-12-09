@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 11 -->
+<!-- next-rm-id: 12 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -36,6 +36,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | RM-9 | Tilemap authoring and auto-tiling rules | feature | medium | — | — | user |
 | RM-10 | Translucent alpha mode (version-gated per-layer alpha) | feature | low | — | — | user |
+| RM-11 | Interactive editor spike: decide whether a GUI earns its keep | feature | low | — | — | user |
 
 ## Dropped
 
