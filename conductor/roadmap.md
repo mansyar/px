@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 8 -->
+<!-- next-rm-id: 9 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -28,6 +28,7 @@
 | RM-5 | Recipe portability: bundle or embed the style reference so moved recipes keep their design | chore | medium | — | — | user |
 | RM-6 | Godot export hardening: empty-trim assets, GUI import, second Godot version validation | chore | medium | — | — | user |
 | RM-7 | Personal runbook: daily-loop commands, MCP registration, gotchas | chore | low | — | — | user |
+| RM-8 | Type the calibration scripts (checkJs) and bring scripts/ into pnpm verify | refactor | low | — | — | user |
 
 ## Later
 
