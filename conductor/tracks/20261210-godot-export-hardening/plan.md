@@ -9,14 +9,17 @@
 - **Covers:** FR-1, FR-2, FR-7 (record start)
 - **Touches:** `.conductor/evidence/godot-hardening/**`, `conductor/tracks/20261210-godot-export-hardening/verification/godot-hardening.md`
 - **Verification:** `godot --headless --path .conductor/evidence/godot-hardening/project --script res://validate.gd` exits 0 with `GODOT_VALIDATION=PASS` captured to a file in the evidence dir
-- **Status:** pending
+- **Status:** verified
+- **Result:** All three assets PASS 20/20 headless checks on Godot 4.7.2 (`GODOT_VALIDATION=PASS`, exit 0); hero PNG/meta byte-identical to November golden hashes; validator run-1 authoring defect fixed transparently with both runs recorded.
+- **Checkpoint:** phase-1 @ `754d68047fb12b889a5979447f528e5cdb50f15f` (2026-12-10)
+- **Evidence:** `verification/godot-hardening.md` §Phase 1; scratch outputs under `.conductor/evidence/godot-hardening/`
 
-- [ ] **P1.T1: Canonical exports + pre-import hash table** — covers: FR-1
-  - [ ] **P1.T1.1:** Export `test/goldens/fixtures/hero.px.json` and `test/art/v2/humanoid/humanoid.px.json` with `--export` (non-strict) into the evidence dir; record PNG + meta sha256 per asset
-  - [ ] **P1.T1.2:** Author the empty-trim fixture (fully transparent canvas recipe) under the evidence dir and export it the same way (`--export`, non-strict); record its hashes and confirm trim `{0,0,0,0}` in its meta
-- [ ] **P1.T2: Scratch project + validator on 4.7.2** — covers: FR-2
-  - [ ] **P1.T2.1:** Create the scratch Godot project under `.conductor/evidence/godot-hardening/project/` with a binary-path-parameterized `validate.gd` asserting: full-canvas texture load, `texture_path`, `filter=false`, `centered=false`, `offset == origin == [-trim.x,-trim.y]`, anchor mapping inside trim where present, empty-trim offset `[0,0]` (no `-0`)
-  - [ ] **P1.T2.2:** Run all three asset cells headlessly on Godot 4.7.2 (`C:\Godot\godot.exe`); fix validator-authoring defects transparently (both runs recorded); start the committed verification record with the E-table
+- [x] **P1.T1: Canonical exports + pre-import hash table** — covers: FR-1
+  - [x] **P1.T1.1:** Export `test/goldens/fixtures/hero.px.json` and `test/art/v2/humanoid/humanoid.px.json` with `--export` (non-strict) into the evidence dir; record PNG + meta sha256 per asset
+  - [x] **P1.T1.2:** Author the empty-trim fixture (fully transparent canvas recipe) under the evidence dir and export it the same way (`--export`, non-strict); record its hashes and confirm trim `{0,0,0,0}` in its meta
+- [x] **P1.T2: Scratch project + validator on 4.7.2** — covers: FR-2
+  - [x] **P1.T2.1:** Create the scratch Godot project under `.conductor/evidence/godot-hardening/project/` with a binary-path-parameterized `validate.gd` asserting: full-canvas texture load, `texture_path`, `filter=false`, `centered=false`, `offset == origin == [-trim.x,-trim.y]`, anchor mapping inside trim where present, empty-trim offset `[0,0]` (no `-0`)
+  - [x] **P1.T2.2:** Run all three asset cells headlessly on Godot 4.7.2 (`C:\Godot\godot.exe`); fix validator-authoring defects transparently (both runs recorded); start the committed verification record with the E-table
 
 ## Phase 2: Second version + hash invariance
 
