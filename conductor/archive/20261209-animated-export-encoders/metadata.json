@@ -1,0 +1,32 @@
+{
+  "id": "20261209-animated-export-encoders",
+  "title": "GIF/APNG Animated Export",
+  "type": "feature",
+  "status": "complete",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-10T01:30:00+11:00",
+  "updated_at": "2026-12-10T01:54:54+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261209-animated-export-encoders",
+  "base_branch": "main",
+  "base_sha": "7bd4782848017857da705590ffe1463f065fd9de",
+  "progress": {
+    "phases_total": 3,
+    "phases_verified": 3,
+    "tasks_total": 28,
+    "tasks_done": 28,
+    "current_phase": 3
+  },
+  "last_checkpoint": "2026-12-10T01:48:50+11:00",
+  "review_verdict": "PASS WITH FINDINGS",
+  "review_rounds": 1,
+  "doc_sync": "updated",
+  "pr_url": "https://github.com/mansyar/px/pull/29",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-10T01:54:54+11:00",
+  "archive_path": "conductor/archive/20261209-animated-export-encoders"
+}

@@ -70,8 +70,10 @@ import {
 import { DERIVATION_NOTE, deriveRamps, PALETTE_NAMES, paletteByName } from '../palettes/index.js';
 import { applySwaps } from '../palettes/swap.js';
 import { parseStepCount, synthesizeFamily } from '../palettes/synthesize.js';
+import { type ApngFrame, encodeApng } from '../render/apng.js';
 import { BACKDROP_FORMS, renderDebugSheet } from '../render/debug/sheet.js';
 import { rasterizeSlots } from '../render/flatten.js';
+import { encodeGif, type GifFrame } from '../render/gif.js';
 import { decodePng, encodePng } from '../render/png.js';
 import { buildPreviewHtml, type PreviewFrame } from '../render/preview.js';
 import { renderRecipe, sha256Hex } from '../render/render.js';
@@ -1179,6 +1181,12 @@ export function runRender(args: ParsedArgs, cwd: string): Record<string, unknown
       'Ask for a view on its own, or drop the view to write the animated preview beside the PNG.',
     );
   }
+  if (view !== undefined && (args.gif || args.apng)) {
+    throw usageError(
+      'Render views cannot be combined with --gif or --apng',
+      'Ask for a view on its own, or drop the view to write the animated GIF/APNG beside the PNG.',
+    );
+  }
   const { recipe, warnings, design, baseDir } = readSource(resolve(cwd, file), file);
   let effective = recipe;
   if (args.swap.length > 0) {
@@ -1283,6 +1291,12 @@ export function runRender(args: ParsedArgs, cwd: string): Record<string, unknown
   }
   if (args.html) {
     payload.preview = writePreview(args.out, effective, compiledFrames, cwd);
+  }
+  if (args.gif) {
+    payload.gif = writeGif(args.out, effective, compiledFrames, cwd);
+  }
+  if (args.apng) {
+    payload.apng = writeApng(args.out, effective, compiledFrames, cwd);
   }
   return payload;
 }
@@ -1479,6 +1493,110 @@ function writePreview(
     out: htmlFile,
     bytes: html.length,
     sha256: sha256Hex(html),
+  };
+}
+
+/** `hero.png` pairs with `hero.gif`; a non-PNG out gains the `.gif` suffix. */
+export function gifPath(out: string): string {
+  return out.endsWith('.png') ? `${out.slice(0, -'.png'.length)}.gif` : `${out}.gif`;
+}
+
+/** `hero.png` pairs with `hero.apng`; a non-PNG out gains the `.apng` suffix. */
+export function apngPath(out: string): string {
+  return out.endsWith('.png') ? `${out.slice(0, -'.png'.length)}.apng` : `${out}.apng`;
+}
+
+/**
+ * `--gif` writes the animated GIF beside the PNG: every compiled frame in
+ * order as raw slot indices against frame 0's slot table, with declared
+ * durations where the recipe declares them. A static recipe writes its single
+ * frame 0 as a one-frame loop. The write is ungated, like `--html`.
+ */
+function writeGif(
+  out: string,
+  recipe: Recipe,
+  compiledFrames: readonly CompiledFrame[],
+  cwd: string,
+): Record<string, unknown> {
+  const declared = recipe.frames ?? [];
+  const frames: GifFrame[] = compiledFrames.map((frame) => {
+    const duration = frame.index === 0 ? undefined : declared[frame.index - 1]?.duration;
+    return {
+      indices: frame.compiled.flattened,
+      width: frame.compiled.width,
+      height: frame.compiled.height,
+      ...(duration === undefined ? {} : { duration }),
+    };
+  });
+  const bytes = encodeGif(frames, compiledFrames[0].compiled.slots);
+  const file = gifPath(out);
+  writeOut(resolve(cwd, file), bytes);
+  return {
+    out: file,
+    bytes: bytes.length,
+    sha256: sha256Hex(bytes),
+  };
+}
+
+/**
+ * Pad flattened slot indices to a larger canvas, top-left anchored, filling
+ * the remainder with `TRANSPARENT_SLOT`. Equal sizes return the input as-is.
+ */
+export function padFrameIndices(
+  flattened: Int16Array,
+  width: number,
+  height: number,
+  targetWidth: number,
+  targetHeight: number,
+): Int16Array {
+  if (width === targetWidth && height === targetHeight) {
+    return flattened;
+  }
+  const padded = new Int16Array(targetWidth * targetHeight).fill(TRANSPARENT_SLOT);
+  for (let y = 0; y < height; y += 1) {
+    padded.set(flattened.subarray(y * width, (y + 1) * width), y * targetWidth);
+  }
+  return padded;
+}
+
+/**
+ * `--apng` writes the animated PNG beside the PNG: every compiled frame
+ * rasterized and PNG-encoded at the shared canvas size (the maxima of the
+ * frame dimensions; smaller frames are transparently padded top-left with
+ * `TRANSPARENT_SLOT` rows before rasterizing, since the APNG builder
+ * requires uniform dimensions), with declared durations where the recipe
+ * declares them. A static recipe writes its single frame 0 as a one-frame
+ * loop. The write is ungated, like `--html`.
+ */
+function writeApng(
+  out: string,
+  recipe: Recipe,
+  compiledFrames: readonly CompiledFrame[],
+  cwd: string,
+): Record<string, unknown> {
+  const declared = recipe.frames ?? [];
+  const width = compiledFrames.reduce((max, frame) => Math.max(max, frame.compiled.width), 0);
+  const height = compiledFrames.reduce((max, frame) => Math.max(max, frame.compiled.height), 0);
+  const frames: ApngFrame[] = compiledFrames.map((frame) => {
+    const indices = padFrameIndices(
+      frame.compiled.flattened,
+      frame.compiled.width,
+      frame.compiled.height,
+      width,
+      height,
+    );
+    const rgba = rasterizeSlots(indices, width, height, frame.compiled.slots);
+    const png = encodePng(width, height, rgba);
+    const duration = frame.index === 0 ? undefined : declared[frame.index - 1]?.duration;
+    return duration === undefined ? { png } : { png, duration };
+  });
+  const bytes = encodeApng(frames);
+  const file = apngPath(out);
+  writeOut(resolve(cwd, file), bytes);
+  return {
+    out: file,
+    bytes: bytes.length,
+    sha256: sha256Hex(bytes),
   };
 }
 
