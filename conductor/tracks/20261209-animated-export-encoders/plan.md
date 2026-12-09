@@ -88,7 +88,7 @@ non-flag bytes unchanged.
 
 **Verification:** `pnpm verify`
 
-**Status:** pending
+**Status:** verified
 
-- [ ] P3.T1 Docs: `docs/animation.md` export section (`--gif`/`--apng`, loop and duration semantics, MCP params)
-- [ ] P3.T2 Dated `conductor/tech-stack.md` note + full `pnpm verify`
+- [x] P3.T1 Docs: `docs/animation.md` export section (`--gif`/`--apng`, loop and duration semantics, MCP params)
+- [x] P3.T2 Dated `conductor/tech-stack.md` note + full `pnpm verify`

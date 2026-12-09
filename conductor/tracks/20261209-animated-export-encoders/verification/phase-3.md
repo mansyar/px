@@ -13,6 +13,7 @@
 | Command | Exit code | Result |
 | --- | --- | --- |
 | `pnpm verify` | 0 | typecheck (`tsc --noEmit`) clean; lint (`biome check .`, 241 files) 0 errors with the single baseline warning in `test/recipe/version-1-2.test.ts` (noNonNullAssertion, pre-existing and untouched — outside Touches); tests (`vitest run`) 131 test files / 1229 tests passed; build (`tsc -p tsconfig.build.json`) completed |
+| Primary (orchestrator) independent rerun of `pnpm verify` | 0 | typecheck clean; lint 0 errors (baseline warning only); 131 files / 1229 tests passed; build completed. Task commits squashed into `2967244`. Note: `phase_guard.py` flags `conductor/tech-stack.md` as a state file, but the plan's Phase 3 Touches explicitly include it (P3.T2), so the change is intended |
 
 ## Acceptance criteria
 
