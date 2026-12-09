@@ -15,6 +15,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
 
+/**
+ * @typedef {Object} RgbaImage
+ * @property {number} width
+ * @property {number} height
+ * @property {Buffer} rgba
+ */
+
 const SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 const CRC_TABLE = (() => {
@@ -29,6 +36,10 @@ const CRC_TABLE = (() => {
   return table;
 })();
 
+/**
+ * @param {Buffer} buffer
+ * @returns {number}
+ */
 function crc32(buffer) {
   let crc = 0xffffffff;
   for (const byte of buffer) {
@@ -37,6 +48,11 @@ function crc32(buffer) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
+/**
+ * @param {string} type
+ * @param {Buffer} data
+ * @returns {Buffer}
+ */
 function chunk(type, data) {
   const length = Buffer.alloc(4);
   length.writeUInt32BE(data.length, 0);
@@ -46,7 +62,11 @@ function chunk(type, data) {
   return Buffer.concat([length, body, crc]);
 }
 
-/** Decode an 8-bit non-interlaced PNG into {width, height, rgba}. */
+/**
+ * Decode an 8-bit non-interlaced PNG into {width, height, rgba}.
+ * @param {Buffer} bytes
+ * @returns {RgbaImage}
+ */
 function decodePng(bytes) {
   if (!bytes.subarray(0, 8).equals(SIGNATURE)) {
     throw new Error('not a PNG');
@@ -56,6 +76,7 @@ function decodePng(bytes) {
   let height = 0;
   let bitDepth = 0;
   let colorType = 0;
+  /** @type {Buffer[]} */
   const idat = [];
   while (offset < bytes.length) {
     const length = bytes.readUInt32BE(offset);
@@ -123,7 +144,12 @@ function decodePng(bytes) {
   return { width, height, rgba: out };
 }
 
-/** Repeat every pixel by `factor` with no filtering. */
+/**
+ * Repeat every pixel by `factor` with no filtering.
+ * @param {RgbaImage} image
+ * @param {number} factor
+ * @returns {RgbaImage}
+ */
 function upscale({ width, height, rgba }, factor) {
   const outWidth = width * factor;
   const outHeight = height * factor;
@@ -142,6 +168,10 @@ function upscale({ width, height, rgba }, factor) {
   return { width: outWidth, height: outHeight, rgba: out };
 }
 
+/**
+ * @param {RgbaImage} image
+ * @returns {Buffer}
+ */
 function encodePng({ width, height, rgba }) {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
@@ -162,6 +192,9 @@ function encodePng({ width, height, rgba }) {
   ]);
 }
 
+/**
+ * @returns {string}
+ */
 function usage() {
   return [
     'usage: node scripts/upscale.mjs <input.png> [--out <file>] [--factor <n>]',
