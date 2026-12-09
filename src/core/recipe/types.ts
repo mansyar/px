@@ -628,6 +628,13 @@ export interface Design {
   materials: string[];
   /** Style reference; `@project` resolves to the project style file. */
   style: string;
+  /**
+   * Whole `px.style.json` object embedded in the recipe. The key keeps its
+   * on-disk snake_case name so it flows through DESIGN_FIELDS unchanged;
+   * only the record shape is checked at normalize time — style rules are
+   * enforced when the snapshot is resolved.
+   */
+  style_snapshot?: Record<string, unknown>;
 }
 
 /** Canonical write order of the design block (FR-16). */
@@ -639,6 +646,7 @@ export const DESIGN_FIELDS: readonly (keyof Design)[] = [
   'edges',
   'materials',
   'style',
+  'style_snapshot',
 ];
 
 export interface Recipe {

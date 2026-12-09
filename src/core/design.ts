@@ -127,6 +127,35 @@ function normalizeValues(value: unknown): Record<string, number> {
   return values;
 }
 
+/** Deep-copy JSON-shaped snapshot data so a parsed recipe never aliases caller input. */
+function cloneJsonValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(cloneJsonValue);
+  if (isRecord(value)) {
+    const out: Record<string, unknown> = {};
+    for (const [key, entry] of Object.entries(value)) {
+      out[key] = cloneJsonValue(entry);
+    }
+    return out;
+  }
+  return value;
+}
+
+/**
+ * Shape-check an embedded style snapshot only. Deeper style rules run at
+ * resolve time through parseProjectStyle so a malformed embed fails loudly
+ * there rather than silently falling back to a style file.
+ */
+function styleSnapshot(value: unknown): Record<string, unknown> {
+  if (!isRecord(value)) {
+    throw new PxError(
+      'E_BAD_PARAM',
+      'design.style_snapshot must be an object',
+      'design.style_snapshot is a whole px.style.json object embedded in the recipe.',
+    );
+  }
+  return cloneJsonValue(value) as Record<string, unknown>;
+}
+
 /**
  * Parse the structural shape of a `design` block. Light and value checks need
  * no style file or part table, so they live here; the checks that do need them
@@ -151,7 +180,7 @@ export function normalizeDesign(raw: unknown): Design {
     throw new PxError('E_BAD_PARAM', 'design.hierarchy must name at least one part');
   }
 
-  return {
+  const design: Design = {
     subject: nonEmptyString(raw.subject, 'subject'),
     light: light as LightDir,
     hierarchy,
@@ -160,6 +189,10 @@ export function normalizeDesign(raw: unknown): Design {
     materials: stringList(raw.materials, 'materials'),
     style: nonEmptyString(raw.style, 'style'),
   };
+  if (raw.style_snapshot !== undefined) {
+    design.style_snapshot = styleSnapshot(raw.style_snapshot);
+  }
+  return design;
 }
 
 /** The constraints a project style file supplies (FR-3). */
