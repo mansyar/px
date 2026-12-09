@@ -27,7 +27,8 @@
     "build": "tsc -p tsconfig.build.json",
     "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "rubric:report": "node scripts/rubric-report.mjs",
-    "rubric:calibrate": "node scripts/calibrate.mjs"
+    "rubric:calibrate": "node scripts/calibrate.mjs",
+    "calls:report": "node scripts/calls-report.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2"
