@@ -58,3 +58,4 @@
 
 - [x] **Track: GIF/APNG Animated Export** — [20261209-animated-export-encoders](./archive/20261209-animated-export-encoders/index.md) — feature — high
 - [x] **Track: Godot Export Hardening** - [20261210-godot-export-hardening](./archive/20261210-godot-export-hardening/index.md) - chore - medium
+- [ ] **Track: Script Typing and Verify Coverage** — [20261210-script-typing-verify](./tracks/20261210-script-typing-verify/index.md) — refactor — low
