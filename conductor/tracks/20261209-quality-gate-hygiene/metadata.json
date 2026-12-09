@@ -1,0 +1,32 @@
+{
+  "id": "20261209-quality-gate-hygiene",
+  "title": "Quality Gate Hygiene",
+  "type": "chore",
+  "status": "in_progress",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-09T22:54:07+11:00",
+  "updated_at": "2026-12-09T12:14:49Z",
+  "current_phase": 3,
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "chore/20261209-quality-gate-hygiene",
+  "base_branch": "main",
+  "base_sha": "9591e76b7b13b150ea280dd484eee656bb702e0c",
+  "progress": {
+    "phases_total": 3,
+    "phases_verified": 3,
+    "tasks_total": 20,
+    "tasks_done": 20
+  },
+  "last_checkpoint": "5e4e75c",
+  "review_verdict": null,
+  "review_rounds": 0,
+  "doc_sync": "pending",
+  "pr_url": null,
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": null,
+  "archive_path": null
+}
