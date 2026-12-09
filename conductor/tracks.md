@@ -57,4 +57,4 @@
 - [x] **Track: Recipe Portability** — [20261209-recipe-portability](./archive/20261209-recipe-portability/index.md) — chore — medium
 
 - [x] **Track: GIF/APNG Animated Export** — [20261209-animated-export-encoders](./archive/20261209-animated-export-encoders/index.md) — feature — high
-- [ ] **Track: Godot Export Hardening** — [20261210-godot-export-hardening](./tracks/20261210-godot-export-hardening/index.md) — chore — medium
+- [~] **Track: Godot Export Hardening** - [20261210-godot-export-hardening](./tracks/20261210-godot-export-hardening/index.md) - chore - medium
