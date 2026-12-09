@@ -53,4 +53,4 @@
 
 - [x] **Track: Quality Gate Hygiene** — [20261209-quality-gate-hygiene](./archive/20261209-quality-gate-hygiene/index.md) — chore — high
 
-- [ ] **Track: Recipe Portability** — [20261209-recipe-portability](./tracks/20261209-recipe-portability/index.md) — chore — medium
+- [~] **Track: Recipe Portability** — [20261209-recipe-portability](./tracks/20261209-recipe-portability/index.md) — chore — medium
