@@ -1,0 +1,59 @@
+{
+  "asset": "ember-slime",
+  "v": 1,
+  "calls": [
+    {
+      "verb": "frame",
+      "argv": [
+        "add",
+        "--file",
+        "test/art/personal/ember-slime/ember-slime.px.json",
+        "--from",
+        "0",
+        "--id",
+        "squash",
+        "--duration",
+        "120"
+      ]
+    },
+    {
+      "verb": "frame",
+      "argv": [
+        "add",
+        "--file",
+        "test/art/personal/ember-slime/ember-slime.px.json",
+        "--from",
+        "0",
+        "--id",
+        "stretch",
+        "--duration",
+        "120"
+      ]
+    },
+    {
+      "verb": "inspect",
+      "argv": [
+        "--file",
+        "test/art/personal/ember-slime/ember-slime.px.json",
+        "--summary"
+      ]
+    },
+    {
+      "verb": "validate",
+      "argv": [
+        "--file",
+        "test/art/personal/ember-slime/ember-slime.px.json"
+      ]
+    },
+    {
+      "verb": "render",
+      "argv": [
+        "--file",
+        "test/art/personal/ember-slime/ember-slime.px.json",
+        "--out",
+        ".conductor/evidence/ember-slime.png",
+        "--strict"
+      ]
+    }
+  ]
+}

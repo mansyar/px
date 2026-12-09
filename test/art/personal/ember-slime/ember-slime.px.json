@@ -1,0 +1,691 @@
+{
+  "version": "1.4",
+  "meta": {
+    "name": "ember-slime",
+    "width": 24,
+    "height": 24,
+    "alpha_mode": "binary"
+  },
+  "design": {
+    "subject": "ember slime sprite",
+    "light": "top-left",
+    "hierarchy": [
+      "flame",
+      "body"
+    ],
+    "values": {
+      "body": 3,
+      "flame": 4
+    },
+    "edges": {
+      "silhouette": "outline",
+      "material": "none",
+      "detail": "none"
+    },
+    "materials": [
+      "body",
+      "flame"
+    ],
+    "style": "@project"
+  },
+  "palette": {
+    "body": {
+      "ramp": {
+        "outline": "#0b0a10",
+        "t0": "#8ff5e2",
+        "t1": "#2fa8a0",
+        "t2": "#0a5f58",
+        "t3": "#07332f",
+        "t4": "#041a1c"
+      }
+    },
+    "flame": {
+      "ramp": {
+        "outline": "#0b0a10",
+        "t0": "#ffe9a8",
+        "t1": "#ffc94d",
+        "t2": "#fb8500",
+        "t3": "#c85a00",
+        "t4": "#7a2e00"
+      }
+    },
+    "ink": {
+      "ramp": {
+        "outline": "#0b0a10"
+      }
+    }
+  },
+  "parts": {
+    "body": {
+      "material": "body",
+      "gloss": "matte",
+      "z": 1
+    },
+    "flame": {
+      "material": "flame",
+      "gloss": "matte",
+      "z": 2
+    }
+  },
+  "anchors": {
+    "base_pivot": [
+      12,
+      22
+    ],
+    "core_pivot": [
+      12,
+      14
+    ],
+    "crest_top": [
+      12,
+      3
+    ]
+  },
+  "layers": [
+    {
+      "id": "base",
+      "ops": [
+        {
+          "op": "rect",
+          "part": "body",
+          "x": 8,
+          "y": 8,
+          "w": 8,
+          "h": 3,
+          "color": "body.t2"
+        },
+        {
+          "op": "rect",
+          "part": "body",
+          "x": 6,
+          "y": 11,
+          "w": 12,
+          "h": 2,
+          "color": "body.t2"
+        },
+        {
+          "op": "rect",
+          "part": "body",
+          "x": 6,
+          "y": 13,
+          "w": 5,
+          "h": 2,
+          "color": "body.t2"
+        },
+        {
+          "op": "rect",
+          "part": "body",
+          "x": 14,
+          "y": 13,
+          "w": 4,
+          "h": 2,
+          "color": "body.t2"
+        },
+        {
+          "op": "rect",
+          "part": "body",
+          "x": 5,
+          "y": 15,
+          "w": 6,
+          "h": 5,
+          "color": "body.t2"
+        },
+        {
+          "op": "rect",
+          "part": "body",
+          "x": 14,
+          "y": 15,
+          "w": 5,
+          "h": 5,
+          "color": "body.t2"
+        },
+        {
+          "op": "rect",
+          "part": "body",
+          "x": 11,
+          "y": 17,
+          "w": 3,
+          "h": 3,
+          "color": "body.t2"
+        },
+        {
+          "op": "rect",
+          "part": "body",
+          "x": 7,
+          "y": 20,
+          "w": 10,
+          "h": 3,
+          "color": "body.t2"
+        },
+        {
+          "op": "rect",
+          "part": "body",
+          "x": 7,
+          "y": 11,
+          "w": 4,
+          "h": 2,
+          "color": "body.t0"
+        },
+        {
+          "op": "rect",
+          "part": "body",
+          "x": 7,
+          "y": 13,
+          "w": 3,
+          "h": 2,
+          "color": "body.t1"
+        },
+        {
+          "op": "rect",
+          "part": "body",
+          "x": 8,
+          "y": 20,
+          "w": 8,
+          "h": 2,
+          "color": "body.t3"
+        },
+        {
+          "op": "rect",
+          "part": "body",
+          "x": 9,
+          "y": 15,
+          "w": 2,
+          "h": 2,
+          "color": "body.t4"
+        },
+        {
+          "op": "rect",
+          "part": "body",
+          "x": 14,
+          "y": 15,
+          "w": 2,
+          "h": 2,
+          "color": "body.t4"
+        },
+        {
+          "op": "rect",
+          "part": "body",
+          "x": 11,
+          "y": 18,
+          "w": 3,
+          "h": 1,
+          "color": "body.t4"
+        },
+        {
+          "op": "rect",
+          "part": "flame",
+          "x": 11,
+          "y": 3,
+          "w": 2,
+          "h": 2,
+          "color": "flame.t1"
+        },
+        {
+          "op": "rect",
+          "part": "flame",
+          "x": 10,
+          "y": 5,
+          "w": 4,
+          "h": 2,
+          "color": "flame.t2"
+        },
+        {
+          "op": "rect",
+          "part": "flame",
+          "x": 10,
+          "y": 7,
+          "w": 4,
+          "h": 1,
+          "color": "flame.t2"
+        },
+        {
+          "op": "rect",
+          "part": "flame",
+          "x": 11,
+          "y": 5,
+          "w": 2,
+          "h": 1,
+          "color": "flame.t0"
+        },
+        {
+          "op": "rect",
+          "part": "flame",
+          "x": 11,
+          "y": 13,
+          "w": 3,
+          "h": 4,
+          "color": "flame.t2"
+        },
+        {
+          "op": "rect",
+          "part": "flame",
+          "x": 12,
+          "y": 14,
+          "w": 1,
+          "h": 2,
+          "color": "flame.t0"
+        },
+        {
+          "op": "light",
+          "angle": "top-left",
+          "form": "bevel",
+          "ao": true,
+          "cast": null,
+          "cast_offset": 2,
+          "rim": "edge"
+        },
+        {
+          "op": "auto_outline",
+          "mode": "4-way",
+          "where": "outer",
+          "color": "ink.outline"
+        }
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "id": "squash",
+      "layers": [
+        {
+          "id": "base",
+          "ops": [
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 7,
+              "y": 9,
+              "w": 10,
+              "h": 3,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 5,
+              "y": 12,
+              "w": 14,
+              "h": 2,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 5,
+              "y": 14,
+              "w": 6,
+              "h": 2,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 14,
+              "y": 14,
+              "w": 5,
+              "h": 2,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 4,
+              "y": 16,
+              "w": 7,
+              "h": 5,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 14,
+              "y": 16,
+              "w": 6,
+              "h": 5,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 11,
+              "y": 18,
+              "w": 3,
+              "h": 3,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 6,
+              "y": 21,
+              "w": 12,
+              "h": 2,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 6,
+              "y": 12,
+              "w": 4,
+              "h": 2,
+              "color": "body.t0"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 6,
+              "y": 14,
+              "w": 3,
+              "h": 2,
+              "color": "body.t1"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 7,
+              "y": 20,
+              "w": 10,
+              "h": 2,
+              "color": "body.t3"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 8,
+              "y": 16,
+              "w": 2,
+              "h": 2,
+              "color": "body.t4"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 15,
+              "y": 16,
+              "w": 2,
+              "h": 2,
+              "color": "body.t4"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 10,
+              "y": 19,
+              "w": 4,
+              "h": 1,
+              "color": "body.t4"
+            },
+            {
+              "op": "rect",
+              "part": "flame",
+              "x": 11,
+              "y": 5,
+              "w": 2,
+              "h": 2,
+              "color": "flame.t1"
+            },
+            {
+              "op": "rect",
+              "part": "flame",
+              "x": 10,
+              "y": 7,
+              "w": 4,
+              "h": 2,
+              "color": "flame.t2"
+            },
+            {
+              "op": "rect",
+              "part": "flame",
+              "x": 11,
+              "y": 7,
+              "w": 2,
+              "h": 1,
+              "color": "flame.t0"
+            },
+            {
+              "op": "rect",
+              "part": "flame",
+              "x": 11,
+              "y": 14,
+              "w": 3,
+              "h": 4,
+              "color": "flame.t2"
+            },
+            {
+              "op": "rect",
+              "part": "flame",
+              "x": 12,
+              "y": 15,
+              "w": 1,
+              "h": 2,
+              "color": "flame.t0"
+            },
+            {
+              "op": "light",
+              "angle": "top-left",
+              "form": "bevel",
+              "ao": true,
+              "cast": null,
+              "cast_offset": 2,
+              "rim": "edge"
+            },
+            {
+              "op": "auto_outline",
+              "mode": "4-way",
+              "where": "outer",
+              "color": "ink.outline"
+            }
+          ]
+        }
+      ],
+      "duration": 120
+    },
+    {
+      "id": "stretch",
+      "layers": [
+        {
+          "id": "base",
+          "ops": [
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 9,
+              "y": 7,
+              "w": 6,
+              "h": 3,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 7,
+              "y": 10,
+              "w": 10,
+              "h": 2,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 7,
+              "y": 12,
+              "w": 4,
+              "h": 3,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 14,
+              "y": 12,
+              "w": 3,
+              "h": 3,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 6,
+              "y": 15,
+              "w": 5,
+              "h": 5,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 14,
+              "y": 15,
+              "w": 4,
+              "h": 5,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 11,
+              "y": 16,
+              "w": 3,
+              "h": 4,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 8,
+              "y": 20,
+              "w": 8,
+              "h": 3,
+              "color": "body.t2"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 8,
+              "y": 10,
+              "w": 3,
+              "h": 2,
+              "color": "body.t0"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 8,
+              "y": 12,
+              "w": 2,
+              "h": 2,
+              "color": "body.t1"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 9,
+              "y": 20,
+              "w": 6,
+              "h": 2,
+              "color": "body.t3"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 9,
+              "y": 14,
+              "w": 2,
+              "h": 2,
+              "color": "body.t4"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 14,
+              "y": 14,
+              "w": 2,
+              "h": 2,
+              "color": "body.t4"
+            },
+            {
+              "op": "rect",
+              "part": "body",
+              "x": 11,
+              "y": 17,
+              "w": 2,
+              "h": 1,
+              "color": "body.t4"
+            },
+            {
+              "op": "rect",
+              "part": "flame",
+              "x": 11,
+              "y": 2,
+              "w": 2,
+              "h": 2,
+              "color": "flame.t1"
+            },
+            {
+              "op": "rect",
+              "part": "flame",
+              "x": 10,
+              "y": 4,
+              "w": 4,
+              "h": 2,
+              "color": "flame.t2"
+            },
+            {
+              "op": "rect",
+              "part": "flame",
+              "x": 10,
+              "y": 6,
+              "w": 4,
+              "h": 1,
+              "color": "flame.t2"
+            },
+            {
+              "op": "rect",
+              "part": "flame",
+              "x": 11,
+              "y": 4,
+              "w": 2,
+              "h": 1,
+              "color": "flame.t0"
+            },
+            {
+              "op": "rect",
+              "part": "flame",
+              "x": 11,
+              "y": 12,
+              "w": 3,
+              "h": 4,
+              "color": "flame.t2"
+            },
+            {
+              "op": "rect",
+              "part": "flame",
+              "x": 12,
+              "y": 13,
+              "w": 1,
+              "h": 2,
+              "color": "flame.t0"
+            },
+            {
+              "op": "light",
+              "angle": "top-left",
+              "form": "bevel",
+              "ao": true,
+              "cast": null,
+              "cast_offset": 2,
+              "rim": "edge"
+            },
+            {
+              "op": "auto_outline",
+              "mode": "4-way",
+              "where": "outer",
+              "color": "ink.outline"
+            }
+          ]
+        }
+      ],
+      "duration": 120
+    }
+  ]
+}

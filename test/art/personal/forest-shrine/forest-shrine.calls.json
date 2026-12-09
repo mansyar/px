@@ -1,0 +1,31 @@
+{
+  "asset": "forest-shrine",
+  "v": 1,
+  "calls": [
+    {
+      "verb": "inspect",
+      "argv": [
+        "--file",
+        "test/art/personal/forest-shrine/forest-shrine.px.json",
+        "--summary"
+      ]
+    },
+    {
+      "verb": "validate",
+      "argv": [
+        "--file",
+        "test/art/personal/forest-shrine/forest-shrine.px.json"
+      ]
+    },
+    {
+      "verb": "render",
+      "argv": [
+        "--file",
+        "test/art/personal/forest-shrine/forest-shrine.px.json",
+        "--out",
+        ".conductor/evidence/forest-shrine.png",
+        "--strict"
+      ]
+    }
+  ]
+}
