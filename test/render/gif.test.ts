@@ -344,7 +344,7 @@ describe('GIF encoder core', () => {
     for (const entry of parsed.frames) {
       expect(entry.transparencyFlag).toBe(true);
       expect(entry.transparentIndex).toBe(0);
-      expect(entry.disposal).toBe(0);
+      expect(entry.disposal).toBe(2);
       expect(entry.left).toBe(0);
       expect(entry.top).toBe(0);
       expect(entry.width).toBe(2);
@@ -493,6 +493,34 @@ describe('GIF encoder core', () => {
     }
   });
 
+  it('restores to the transparent background after each frame so later frames cannot ghost (F1)', () => {
+    const bytes = encodeGif([frame([0, 1, 2, -1], 2, 2), frame([-1, -1, 1, -1], 2, 2)], rgbSlots);
+    const parsed = parseGif(bytes);
+    // Simulate a disposal-2 compositor: draw non-transparent pixels, display,
+    // then clear the frame rect to the background (the transparent index).
+    const background = parsed.backgroundIndex;
+    let canvas = (parsed.frames[0]?.indices ?? []).map(() => background);
+    const displayed: number[][] = [];
+    for (const entry of parsed.frames) {
+      expect(entry.disposal).toBe(2);
+      canvas = canvas.map((pixel, index) =>
+        entry.indices[index] === entry.transparentIndex ? pixel : (entry.indices[index] ?? pixel),
+      );
+      displayed.push([...canvas]);
+      canvas = canvas.map(() => background);
+    }
+    // Frame 1 leaves pixel 0 transparent: under disposal 2 it shows the
+    // background, never frame 0's colour at that pixel.
+    expect(displayed[1]?.[0]).toBe(background);
+    expect(displayed[1]?.[2]).toBe(parsed.frames[1]?.indices[2]);
+  });
+
+  it('caps delays at 65535cs and rejects longer durations (F3)', () => {
+    const ok = parseGif(encodeGif([frame([0], 1, 1, 655350)], rgbSlots));
+    expect(ok.frames[0]?.delayCs).toBe(65535);
+    expect(thrownCode(() => encodeGif([frame([0], 1, 1, 700000)], rgbSlots))).toBe('E_BAD_PARAM');
+  });
+
   it('builds a valid one-frame GIF for a static input', () => {
     const parsed = parseGif(encodeGif([frame([1, -1], 2, 1)], rgbSlots));
     expect(parsed.frames).toHaveLength(1);
@@ -505,7 +533,7 @@ describe('GIF encoder core', () => {
       [frame([0, 1, -1, 2], 2, 2), frame([2, 1, 0, -1], 2, 2, 250)],
       rgbSlots,
     );
-    expect(sha256(bytes)).toBe('a90b47e771103e295d0c0920ade52d1646f1e7805e2c02e399f2b86d8e780971');
+    expect(sha256(bytes)).toBe('eb19cb873a52c137280e03fbbec49d062ccaba61e953081c783335b639c344c3');
     expect(bytes[bytes.length - 1]).toBe(0x3b);
   });
 

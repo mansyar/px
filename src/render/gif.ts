@@ -284,7 +284,11 @@ export function encodeGif(frames: readonly GifFrame[], slots: SlotTable): Uint8A
     const durationMs = durationsMs[index] ?? ANIMATED_DEFAULT_DURATION_MS;
     const delayCs = Math.max(1, Math.round(durationMs / 10));
     if (delayCs > 0xffff) {
-      throw badParam(`Frame ${index} delay of ${durationMs}ms exceeds the GIF delay limit`);
+      throw new PxError(
+        'E_BAD_PARAM',
+        `Frame ${index} declares a duration of ${durationMs}ms; GIF delays cap at 65535cs (655350ms)`,
+        'Shorten the frame duration to at most 655350ms',
+      );
     }
     // Rasterise onto the canvas: the reserved index pads the remainder.
     const raster = new Uint8Array(canvasWidth * canvasHeight);
@@ -299,9 +303,11 @@ export function encodeGif(frames: readonly GifFrame[], slots: SlotTable): Uint8A
         raster[y * canvasWidth + x] = slot === TRANSPARENT_SLOT ? 0 : (slotToPalette[slot] ?? 0);
       }
     }
-    // Graphic control extension: disposal 0, transparent index 0.
+    // Graphic control extension: disposal 2 (restore to background, which is
+    // the reserved transparent index 0) so a transparent or padded pixel in a
+    // later frame never retains the previous frame's colour.
     parts.push(
-      new Uint8Array([0x21, 0xf9, 0x04, 0x01]),
+      new Uint8Array([0x21, 0xf9, 0x04, 0x09]),
       uint16LE(delayCs),
       new Uint8Array([0x00, 0x00]),
     );

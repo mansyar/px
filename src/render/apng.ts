@@ -167,7 +167,11 @@ export function encodeApng(frames: readonly ApngFrame[]): Uint8Array {
   const durationsMs: number[] = frames.map((frame, index) => {
     const durationMs = frameDurationMs(frame.duration, index);
     if (durationMs > 0xffff) {
-      throw badParam(`Frame ${index} declares a duration beyond the APNG limit`);
+      throw new PxError(
+        'E_BAD_PARAM',
+        `Frame ${index} declares a duration of ${durationMs}ms; APNG delays cap at 65535ms`,
+        'Shorten the frame duration to at most 65535ms',
+      );
     }
     return durationMs;
   });

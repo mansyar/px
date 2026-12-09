@@ -252,6 +252,40 @@ describe('APNG builder core', () => {
     expect(decoded.rgba).toEqual(rgba);
   });
 
+  it('retains transparent pixels in frame 0 and later fdAT frames (F2)', () => {
+    const first = new Uint8Array([255, 0, 0, 255, 0, 0, 0, 0]);
+    const second = new Uint8Array([0, 0, 0, 0, 0, 255, 0, 255]);
+    const bytes = encodeApng([
+      { png: encodePng(2, 1, first) },
+      { png: encodePng(2, 1, second), duration: 50 },
+    ]);
+    expect(decodePng(bytes).rgba).toEqual(first);
+    const chunks = parsePngChunks(bytes);
+    const ihdr = chunks.find((chunk) => chunk.type === 'IHDR');
+    const fdat = chunks.find((chunk) => chunk.type === 'fdAT');
+    if (ihdr === undefined || fdat === undefined) {
+      throw new Error('expected IHDR and fdAT chunks in the APNG');
+    }
+    const rebuilt = concat([
+      PNG_SIGNATURE,
+      encodeChunk('IHDR', ihdr.data),
+      encodeChunk('IDAT', fdat.data.subarray(4)),
+      encodeChunk('IEND', new Uint8Array(0)),
+    ]);
+    expect(decodePng(rebuilt).rgba).toEqual(second);
+  });
+
+  it('caps exact-ms delays at 65535 and rejects longer durations (F3)', () => {
+    const bytes = encodeApng([{ png: pngSolid(1, 1, 1, 1, 1), duration: 65535 }]);
+    const fctls = parsePngChunks(bytes)
+      .filter((chunk) => chunk.type === 'fcTL')
+      .map((chunk) => parseFcTl(chunk.data));
+    expect(fctls.map((frame) => [frame.delayNum, frame.delayDen])).toEqual([[65535, 1000]]);
+    expect(thrownCode(() => encodeApng([{ png: pngSolid(1, 1, 1, 1, 1), duration: 65536 }]))).toBe(
+      'E_BAD_PARAM',
+    );
+  });
+
   it('keeps exact millisecond delays for extreme declared durations', () => {
     const bytes = encodeApng([
       { png: pngSolid(1, 1, 1, 1, 1) },
