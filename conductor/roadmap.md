@@ -1,6 +1,6 @@
 # Conductor Roadmap
 
-<!-- next-rm-id: 3 -->
+<!-- next-rm-id: 4 -->
 
 > Planned and future work. The roadmap stores **intent** — ordering, priority,
 > and dependencies — not live state. `conductor-status` joins every entry whose
@@ -18,6 +18,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | RM-1 | Split lint findings into correctness errors vs craft warnings; strict gate opt-in per profile | feature | high | — | — | user |
 | RM-2 | Animated preview surface: HTML player honoring timeline/duration | feature | high | — | — | user |
+| RM-3 | Quality-gate hygiene: grow the personal corpus; report authoring/inspection call split | chore | high | — | — | user |
 
 ## Next
 
