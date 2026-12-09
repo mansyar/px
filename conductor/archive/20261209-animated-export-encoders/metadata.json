@@ -23,7 +23,7 @@
   "review_verdict": "PASS WITH FINDINGS",
   "review_rounds": 1,
   "doc_sync": "updated",
-  "pr_url": null,
+  "pr_url": "https://github.com/mansyar/px/pull/29",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
