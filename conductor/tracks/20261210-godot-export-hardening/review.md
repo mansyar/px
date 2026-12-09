@@ -114,7 +114,7 @@ All three phases carry Goal/Depends/Covers/Touches/Verification/Status/Result/Ch
 
 ## Doc sync
 
-`pending` — dated tech-stack note landed in Phase 3 (pre-review); post-review sync by conductor-implement confirms no further doc change needed beyond metadata state.
+`updated` — dated tech-stack note landed in Phase 3 (pre-review); post-review sync confirms no further doc change needed (index carries no per-track entries; tracks.md flips at archive).
 
 ## History
 
