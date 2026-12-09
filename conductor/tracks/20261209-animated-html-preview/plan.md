@@ -14,15 +14,18 @@
 - **Covers:** FR-3, FR-4, FR-5, FR-6, FR-7, AC-3, AC-4, AC-5, AC-6, AC-7
 - **Touches:** `src/render/preview.ts`, `test/render/preview.test.ts`
 - **Verification:** `pnpm vitest run test/render/preview.test.ts`
-- **Status:** pending
+- **Status:** verified
+**Result:** verified
+**Checkpoint:** 00e0cac
+**Evidence:** conductor/tracks/20261209-animated-html-preview/verification/phase-1.md
 
-- [ ] **P1.T1: Preview builder** — covers: FR-3, FR-4, FR-5, FR-6, FR-7
-  - [ ] **P1.T1.1: Frame/timing model** — input frames carry PNG bytes and an optional declared duration; emitted timings are declared-or-100 (frame 0 included), player-layer only
-  - [ ] **P1.T1.2: HTML template** — inline CSS (checkerboard backdrop, pixelated integer scaling fitted to window, min factor 1) and inline playback script (play/pause, loop toggle, step prev/next, stop at last frame when loop off)
-  - [ ] **P1.T1.3: Determinism** — stable serialization; no timestamps, absolute paths, or random ids in the output
-- [ ] **P1.T2: Builder tests** — covers: AC-3, AC-4, AC-5, AC-6, AC-7
-  - [ ] **P1.T2.1: Structural assertions** — timing array values (declared and default), control elements/logic present, checkerboard/pixelated CSS present, no external URLs or timestamps
-  - [ ] **P1.T2.2: Golden rerun** — two builds over the same inputs are byte-identical
+- [x] **P1.T1: Preview builder** — covers: FR-3, FR-4, FR-5, FR-6, FR-7
+  - [x] **P1.T1.1: Frame/timing model** — input frames carry PNG bytes and an optional declared duration; emitted timings are declared-or-100 (frame 0 included), player-layer only
+  - [x] **P1.T1.2: HTML template** — inline CSS (checkerboard backdrop, pixelated integer scaling fitted to window, min factor 1) and inline playback script (play/pause, loop toggle, step prev/next, stop at last frame when loop off)
+  - [x] **P1.T1.3: Determinism** — stable serialization; no timestamps, absolute paths, or random ids in the output
+- [x] **P1.T2: Builder tests** — covers: AC-3, AC-4, AC-5, AC-6, AC-7
+  - [x] **P1.T2.1: Structural assertions** — timing array values (declared and default), control elements/logic present, checkerboard/pixelated CSS present, no external URLs or timestamps
+  - [x] **P1.T2.2: Golden rerun** — two builds over the same inputs are byte-identical
 
 <!--
 The primary appends after acceptance:
