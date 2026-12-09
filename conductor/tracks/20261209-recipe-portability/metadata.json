@@ -2,7 +2,7 @@
   "id": "20261209-recipe-portability",
   "title": "Recipe Portability",
   "type": "chore",
-  "status": "in_progress",
+  "status": "completed",
   "priority": "medium",
   "depends_on": [],
   "created_at": "2026-12-09T23:56:05+11:00",
@@ -14,19 +14,19 @@
   "base_sha": "867ba37af14d5a4d4d90f673d1033f7211b138d7",
   "progress": {
     "phases_total": 3,
-    "phases_verified": 0,
+    "phases_verified": 3,
     "tasks_total": 26,
-    "tasks_done": 0,
-    "current_phase": 1
+    "tasks_done": 26,
+    "current_phase": 3
   },
-  "last_checkpoint": null,
-  "review_verdict": null,
-  "review_rounds": 0,
-  "doc_sync": "pending",
+  "last_checkpoint": "13338d6",
+  "review_verdict": "pass",
+  "review_rounds": 2,
+  "doc_sync": "done",
   "pr_url": null,
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
-  "archived_at": null,
-  "archive_path": null
+  "archived_at": "2026-12-10T01:20:00+11:00",
+  "archive_path": "conductor/tracks/archive/20261209-recipe-portability"
 }
