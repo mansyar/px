@@ -71,7 +71,44 @@ Import step before validation: `godot --headless --import --path <project>` exit
 
 ## Phase 2 — Second version + hash invariance
 
-(pending)
+### Second-version provenance (FR-3)
+
+| Item | Value |
+|---|---|
+| Version | Godot 4.5.2-stable (latest official 4.5.x at execution time; 4.5.2 > 4.5.1 > 4.5, per `godotengine/godot` releases) |
+| Source URL | `https://github.com/godotengine/godot/releases/download/4.5.2-stable/Godot_v4.5.2-stable_win64.exe.zip` (official godotengine.org download mirror; the TuxFamily directory listing returned no index for this path, so the GitHub release asset was used) |
+| Zip size | 77,480,943 bytes |
+| Zip sha256 | `3766090865330AB2A0ED33594520394B711C620B1378F9223904FAEEF60F2F14` — matches the GitHub API asset `digest` for this file exactly |
+| Exe sha256 | `A2A2EB7EAE9CE159042F6DC3ACA89F6D0E4CCCB92D3A4892CC8128C958B1D466` (`Godot_v4.5.2-stable_win64.exe`) |
+| Version string | `4.5.2.stable.official.6ce3de25a` (`--version`, exit 0) |
+| Location | `.conductor/evidence/godot-hardening/godot-4.5.2/` (gitignored) |
+
+### Second-version cells (FR-3)
+
+Fresh scratch project `project-4.5.2/` (asset copies, no prior `.godot/` cache), imported with the 4.5.2 binary, then the identical validator:
+
+```text
+Godot_v4.5.2-stable_win64.exe --headless --import --path .conductor/evidence/godot-hardening/project-4.5.2   (exit 0)
+Godot_v4.5.2-stable_win64.exe --headless --path .conductor/evidence/godot-hardening/project-4.5.2 --script res://validate.gd   (exit 0)
+```
+
+Result: `GODOT_VALIDATION=PASS checks=20` — all three assets (hero, humanoid, empty) pass every check on 4.5.2, identical assertion details to the 4.7.2 run. Captured output: `.conductor/evidence/godot-hardening/validate-4.5.2.stdout.txt`.
+
+### Hash invariance (FR-4)
+
+PNG and meta sha256 measured pre-import (exports dir), post-import on 4.7.2 (`project/`), and post-import on 4.5.2 (`project-4.5.2/`). Every cell is byte-identical at all three points:
+
+| File | sha256 (all three measurements) | 4.7.2 | 4.5.2 |
+|---|---|---|---|
+| hero.png | `8D9074157A61E030355DAA15489ED85FD37A73074087EE77CC45AEEF28F027CB` | equal | equal |
+| hero.meta.json | `5420FD7AA2B508781BE8D188CED41D5DD5AA90ADB4A5788F8A36E0FF7894C068` | equal | equal |
+| humanoid.png | `76C4BA9BEECDBFDD56FD27AD69EA21B2F575092D59A74BE9F4EEF73409FB9EE1` | equal | equal |
+| humanoid.meta.json | `3DCA9B5F66F2B696F7C10DFFD6F929D0E63487135C0FD6BE7DFDD638544825D8` | equal | equal |
+| empty.png | `A901AFAE7BDB66678F08A39B32F8A46DA9864C8A64FABC0E77A7F12B93DF12BA` | equal | equal |
+| empty.meta.json | `2C6B9EF4ED9C40C421F5D8777B2E2F0396D767B9CDBD6430F19DD449B07B62C0` | equal | equal |
+| `test/art/scores.json` | `E5CCE08003A5F35EE8782225275E491D8EDAA2729C871A1BCD685C73166C828D` | pre/post track equal | pre/post track equal |
+
+Raw hash lists: `hashes-pre-import.txt`, `hashes-post-import-4.7.2.txt`, `hashes-post-import-4.5.2.txt` in the evidence dir. Import caches (`.godot/`) exist only inside the gitignored evidence projects.
 
 ## Phase 3 — Record, checklist, audit
 
