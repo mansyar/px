@@ -13,6 +13,7 @@
 | Command | Exit code | Result |
 | --- | --- | --- |
 | `pnpm vitest run test/integration/animated-export.test.ts test/mcp/reachability.test.ts` | 0 | 2 test files passed, 27 tests passed (run twice: before and after the import-sort fix, both green) |
+| Primary (orchestrator) independent rerun of the same command | 0 | 27 passed; spot-checked `writeGif`/`writeApng`/`gifPath`/`apngPath` in `src/cli/commands.ts`; task commits squashed into `4a85c80`. Primary also ran `biome check --write` on the Phase 1 files (`src/render/gif.ts`, `test/render/{gif,apng}.test.ts`) whose formatting failed lint, committed separately as `2e72609`; unit goldens re-verified green (28 passed) and `pnpm lint` now exits 0 with only the pre-existing `version-1-2.test.ts` warning |
 | `pnpm typecheck` (supplementary) | 0 | `tsc --noEmit` clean |
 
 ## Acceptance criteria

@@ -58,20 +58,20 @@ artifacts beside the PNG, mirroring `writePreview` (ungated writes,
 
 **Verification:** `pnpm vitest run test/integration/animated-export.test.ts test/mcp/reachability.test.ts`
 
-**Status:** pending
+**Status:** verified
 
-- [ ] P2.T1 CLI flags + writers — Covers FR-1, FR-2, FR-7
-  - [ ] P2.T1.1 `args.ts`: `--gif` / `--apng` boolean flags
-  - [ ] P2.T1.2 `commands.ts`: `gifPath`/`apngPath` + `writeGif`/`writeApng` mirroring `writePreview`; conflicts mirror `--html` (views/blockout/values/onion rejected; `--html`/`--export` combinable)
-  - [ ] P2.T1.3 APNG-side padding: pad flattened indices transparently to max canvas before rasterize (GIF builder pads itself)
-  - [ ] P2.T1.4 Static-recipe one-frame path for both formats
-- [ ] P2.T2 MCP parity — Covers FR-3
-  - [ ] P2.T2.1 `tools.ts`: `gif`/`apng` boolean params via `booleanFlag`, descriptions updated
-- [ ] P2.T3 Help text — `main.ts` usage lines for `--gif`/`--apng`
-- [ ] P2.T4 Integration tests — Covers AC-1…AC-4, AC-7
-  - [ ] P2.T4.1 CLI fixture: both flags, frame counts/delays, `--gif --html` combo writes both artifacts
-  - [ ] P2.T4.2 MCP byte parity vs CLI for gif and apng
-  - [ ] P2.T4.3 Static recipe one-frame outputs via CLI and MCP
+- [x] P2.T1 CLI flags + writers — Covers FR-1, FR-2, FR-7
+  - [x] P2.T1.1 `args.ts`: `--gif` / `--apng` boolean flags
+  - [x] P2.T1.2 `commands.ts`: `gifPath`/`apngPath` + `writeGif`/`writeApng` mirroring `writePreview`; conflicts mirror `--html` (views/blockout/values/onion rejected; `--html`/`--export` combinable)
+  - [x] P2.T1.3 APNG-side padding: pad flattened indices transparently to max canvas before rasterize (GIF builder pads itself)
+  - [x] P2.T1.4 Static-recipe one-frame path for both formats
+- [x] P2.T2 MCP parity — Covers FR-3
+  - [x] P2.T2.1 `tools.ts`: `gif`/`apng` boolean params via `booleanFlag`, descriptions updated
+- [x] P2.T3 Help text — `main.ts` usage lines for `--gif`/`--apng`
+- [x] P2.T4 Integration tests — Covers AC-1…AC-4, AC-7
+  - [x] P2.T4.1 CLI fixture: both flags, frame counts/delays, `--gif --html` combo writes both artifacts
+  - [x] P2.T4.2 MCP byte parity vs CLI for gif and apng
+  - [x] P2.T4.3 Static recipe one-frame outputs via CLI and MCP
 
 ## Phase 3: Documentation + Full Gate
 
