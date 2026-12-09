@@ -28,6 +28,13 @@ import {
 /** The style file name resolved by `"style": "@project"`. */
 export const STYLE_FILE_NAME = 'px.style.json';
 
+/**
+ * `stylePath` reported when the style came from an embedded
+ * `design.style_snapshot` rather than a file on disk. It is a sentinel
+ * naming the recipe field, not a readable path: no file backs the style.
+ */
+export const EMBEDDED_STYLE_PATH = 'recipe design.style_snapshot (embedded)';
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -321,10 +328,42 @@ export interface ResolvedDesign {
 }
 
 /**
+ * Parse an embedded snapshot with the same closed rules as a style file. A
+ * malformed snapshot is an error naming the recipe's design.style_snapshot;
+ * it never falls back to an adjacent px.style.json.
+ */
+function parseEmbeddedStyle(snapshot: unknown): ProjectStyle {
+  if (!isRecord(snapshot)) {
+    throw new PxError(
+      'E_BAD_PARAM',
+      'design.style_snapshot must be an object',
+      'design.style_snapshot is a whole px.style.json object embedded in the recipe.',
+    );
+  }
+  try {
+    return parseProjectStyle(JSON.stringify(snapshot), EMBEDDED_STYLE_PATH);
+  } catch (error) {
+    if (error instanceof PxError) {
+      const message = error.message.includes('style_snapshot')
+        ? error.message
+        : `${EMBEDDED_STYLE_PATH}: ${error.message}`;
+      throw new PxError(
+        error.code,
+        message,
+        error.hint.split(STYLE_FILE_NAME).join('design.style_snapshot'),
+      );
+    }
+    throw error;
+  }
+}
+
+/**
  * Resolve a raw design block against its style and normalize it. Style values
  * are defaults only: an explicit field always wins, and a required field that
  * is still absent is an error rather than a guess. The base directory is passed
- * in by the caller so CLI and MCP resolve the same file.
+ * in by the caller so CLI and MCP resolve the same file. Style precedence: an
+ * explicit style path wins; `@project` with an embedded style_snapshot parses
+ * the snapshot; `@project` without one reads the adjacent px.style.json.
  */
 export function resolveDesign(raw: unknown, baseDir: string): ResolvedDesign {
   if (!isRecord(raw)) {
@@ -334,12 +373,19 @@ export function resolveDesign(raw: unknown, baseDir: string): ResolvedDesign {
   if (typeof styleRef !== 'string' || styleRef === '') {
     throw new PxError('E_BAD_PARAM', 'design.style is required, e.g. "@project"');
   }
-  const stylePath =
-    styleRef === PROJECT_STYLE ? resolve(baseDir, STYLE_FILE_NAME) : resolve(baseDir, styleRef);
-  if (!existsSync(stylePath)) {
-    throw new PxError('E_STYLE_MISSING', `Style file not found: ${stylePath}`);
+  let style: ProjectStyle;
+  let stylePath: string;
+  if (styleRef === PROJECT_STYLE && raw.style_snapshot !== undefined) {
+    style = parseEmbeddedStyle(raw.style_snapshot);
+    stylePath = EMBEDDED_STYLE_PATH;
+  } else {
+    stylePath =
+      styleRef === PROJECT_STYLE ? resolve(baseDir, STYLE_FILE_NAME) : resolve(baseDir, styleRef);
+    if (!existsSync(stylePath)) {
+      throw new PxError('E_STYLE_MISSING', `Style file not found: ${stylePath}`);
+    }
+    style = parseProjectStyle(readFileSync(stylePath, 'utf8'), stylePath);
   }
-  const style = parseProjectStyle(readFileSync(stylePath, 'utf8'), stylePath);
 
   const merged: Record<string, unknown> = { ...raw };
   if (merged.light === undefined) {
