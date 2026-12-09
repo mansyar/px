@@ -20,8 +20,8 @@
     "current_phase": 3
   },
   "last_checkpoint": "bf1a69ceb3ff044a05ea91d52e4a0352c3efc3c6",
-  "review_verdict": null,
-  "review_rounds": 0,
+  "review_verdict": "PASS WITH FINDINGS",
+  "review_rounds": 1,
   "doc_sync": "pending",
   "pr_url": null,
   "reverted_at": null,
