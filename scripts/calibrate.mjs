@@ -22,6 +22,264 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/**
+ * @typedef {'silhouette' | 'value_separation' | 'lighting' | 'edge_language' | 'cluster_discipline' | 'palette_craft'} CriterionName
+ */
+/**
+ * @typedef {Object} CriterionScore
+ * @property {number} score
+ * @property {string} [why]
+ */
+/**
+ * @typedef {Object} RubricPass
+ * @property {string} pass
+ * @property {Record<CriterionName, CriterionScore>} scores
+ */
+/**
+ * @typedef {Object} RubricAsset
+ * @property {string} asset
+ * @property {RubricPass[]} passes
+ */
+/**
+ * @typedef {Object} ScoresRecord
+ * @property {RubricAsset[]} assets
+ */
+/**
+ * @typedef {Object} Thresholds
+ * @property {number} separates_delta
+ * @property {number} min_pass_delta
+ * @property {number} saturated_max
+ * @property {number} anchor4_min
+ */
+/**
+ * @typedef {Object} CallCounts
+ * @property {number} attempted
+ * @property {number} rejected
+ */
+/**
+ * @typedef {Object} CalibrateOptions
+ * @property {string | null | undefined} only
+ * @property {string} model
+ * @property {boolean} recompute
+ * @property {boolean} [merge]
+ * @property {boolean} probes
+ * @property {string | null | undefined} candidate
+ * @property {boolean} views
+ * @property {string | null | undefined} asset
+ * @property {string | null | undefined} view
+ * @property {number | null | undefined} repeat
+ * @property {boolean} mergeViews
+ * @property {boolean} replace
+ */
+/**
+ * @typedef {Object} ScoreFailure
+ * @property {false} ok
+ * @property {number | null} status
+ * @property {string} stderr
+ */
+/**
+ * @typedef {Object} ScoreSuccess
+ * @property {true} ok
+ * @property {RubricPass} pass
+ * @property {Record<CriterionName, number | null>} scores
+ */
+/**
+ * @typedef {ScoreFailure | ScoreSuccess} ScoreOutcome
+ */
+/**
+ * @typedef {Object} ScoreRetryFailure
+ * @property {false} ok
+ * @property {string[]} attempts
+ */
+/**
+ * @typedef {Object} ProbePassResult
+ * @property {Record<CriterionName, number | null>} scores
+ * @property {string} [why]
+ */
+/**
+ * @typedef {Object} ProbeResultCandidate
+ * @property {CriterionName} criterion
+ * @property {string} name
+ * @property {string} [recipe]
+ * @property {string} [sha256]
+ * @property {{eight?: string, debug?: string}} [artifacts]
+ * @property {string} [intent]
+ * @property {Record<string, ProbePassResult | null>} passes
+ */
+/**
+ * @typedef {Object} ProbeRegistry
+ * @property {string} base_asset
+ * @property {ProbeResultCandidate[]} candidates
+ */
+/**
+ * @typedef {Object} ProbeRunResult
+ * @property {ProbeRegistry} registry
+ * @property {CallCounts} calls
+ * @property {ProbeResultCandidate[]} results
+ */
+/**
+ * @typedef {Object} ProbeSummary
+ * @property {CriterionName} criterion
+ * @property {string} verdict
+ * @property {string[]} reached_by
+ * @property {ProbeResultCandidate[]} candidates
+ */
+/**
+ * @typedef {Object} ProbeReportCriterion
+ * @property {CriterionName} criterion
+ * @property {ProbeResultCandidate[]} candidates
+ */
+/**
+ * @typedef {Object} ProbeReportFile
+ * @property {CallCounts} calls
+ * @property {ProbeReportCriterion[]} criteria
+ */
+/**
+ * @typedef {Object} ViewsRule
+ * @property {number} repeat_agreement
+ * @property {number} max_criterion_delta
+ * @property {number} max_mean_delta
+ */
+/**
+ * @typedef {Object} ViewsPlan
+ * @property {string[]} views
+ * @property {number} repeats
+ * @property {ViewsRule} rule
+ */
+/**
+ * @typedef {Object} ViewArtifactRef
+ * @property {string} path
+ * @property {string} sha256
+ */
+/**
+ * @typedef {Object} ViewsRegistryEntry
+ * @property {string} asset
+ * @property {number} width
+ * @property {number} height
+ * @property {Record<string, ViewArtifactRef>} views
+ */
+/**
+ * @typedef {Object} ViewsRegistry
+ * @property {ViewsPlan} plan
+ * @property {ViewsRegistryEntry[]} artifacts
+ */
+/**
+ * @typedef {Object} ViewArtifactResult
+ * @property {string} path
+ * @property {string} sha256
+ * @property {Array<Record<CriterionName, number | null> | null>} repeats
+ */
+/**
+ * @typedef {Object} ViewResultAsset
+ * @property {string} asset
+ * @property {number} width
+ * @property {number} height
+ * @property {Record<string, ViewArtifactResult>} views
+ */
+/**
+ * @typedef {Object} ViewsRunResult
+ * @property {ViewsRegistry} registry
+ * @property {CallCounts} calls
+ * @property {ViewResultAsset[]} results
+ */
+/**
+ * @typedef {Object} Refill
+ * @property {string} asset
+ * @property {string} view
+ * @property {number} repeat
+ */
+/**
+ * @typedef {Object} ViewsMergedResult
+ * @property {ViewsRegistry} registry
+ * @property {CallCounts} calls
+ * @property {ViewResultAsset[]} results
+ * @property {Refill[]} refills
+ */
+/**
+ * @typedef {Object} PreviousViewsFile
+ * @property {ViewResultAsset[]} artifacts
+ * @property {Refill[]} [refills]
+ * @property {CallCounts} [calls]
+ */
+/**
+ * @typedef {Object} ViewsWriteInput
+ * @property {ViewsRegistry} registry
+ * @property {CallCounts} calls
+ * @property {ViewResultAsset[]} results
+ * @property {string} model
+ * @property {boolean} replace
+ * @property {Refill[]} [refills]
+ */
+/**
+ * @typedef {Object} ViewsCriterionRow
+ * @property {CriterionName} criterion
+ * @property {Record<string, number | null>} means
+ * @property {number | null} delta
+ * @property {boolean} excluded
+ * @property {string | null} reason
+ */
+/**
+ * @typedef {Object} ViewsAssetAnalysis
+ * @property {string} asset
+ * @property {number} width
+ * @property {ViewsCriterionRow[]} criteria
+ * @property {number} included
+ * @property {number | null} mean_abs_delta
+ */
+/**
+ * @typedef {Object} BlockingCriterion
+ * @property {string} asset
+ * @property {CriterionName} criterion
+ * @property {number} delta
+ */
+/**
+ * @typedef {Object} ViewsAnalysis
+ * @property {ViewsRule} rule
+ * @property {ViewsAssetAnalysis[]} perAsset
+ * @property {BlockingCriterion[]} blocking
+ * @property {boolean} meanOk
+ * @property {string} verdict
+ */
+/**
+ * @typedef {Object} PassPair
+ * @property {number | null} [A]
+ * @property {number | null} [B]
+ * @property {number | null} [mean]
+ */
+/**
+ * @typedef {Object} PassRationale
+ * @property {string | null} [A]
+ * @property {string | null} [B]
+ */
+/**
+ * @typedef {Object} CalibrationAttempt
+ * @property {string} level
+ * @property {string} pass
+ * @property {string[]} attempts
+ */
+/**
+ * @typedef {Object} CalibrationEntry
+ * @property {CriterionName} criterion
+ * @property {PassPair} low
+ * @property {PassPair} high
+ * @property {{low: PassRationale, high: PassRationale}} rationale
+ * @property {CalibrationAttempt[]} attempts
+ * @property {number | null} [delta]
+ * @property {string} [verdict]
+ * @property {boolean} [saturated]
+ * @property {boolean} [anchor4]
+ */
+/**
+ * @typedef {Object} CalibrationReport
+ * @property {string} [model]
+ * @property {string} generated_at
+ * @property {string} base_asset
+ * @property {CallCounts} calls
+ * @property {CalibrationEntry[]} criteria
+ * @property {Thresholds} [thresholds]
+ * @property {string} [recomputed_at]
+ */
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 const SCORES = join(ROOT, 'test/art/scores.json');
@@ -40,6 +298,7 @@ const VIEWS_TRACK = join(
 const VIEWS_REGISTRY = join(VIEWS_TRACK, 'artifacts.json');
 const VIEWS_OUT = join(ROOT, '.conductor/evidence/views');
 
+/** @type {CriterionName[]} */
 const CRITERIA = [
   'silhouette',
   'value_separation',
@@ -50,6 +309,7 @@ const CRITERIA = [
 ];
 
 /** Thresholds for the report. Changing one changes what "separates" means. */
+/** @type {Thresholds} */
 const THRESHOLDS = {
   separates_delta: 2,
   min_pass_delta: 1,
@@ -61,7 +321,12 @@ const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 const MAX_ATTEMPTS = 4;
 const CALL_TIMEOUT_MS = 180_000;
 
+/**
+ * @param {string[]} argv
+ * @returns {CalibrateOptions}
+ */
 function parseArgs(argv) {
+  /** @type {CalibrateOptions} */
   const options = {
     only: null,
     model: process.env.PX_RUBRIC_MODEL ?? DEFAULT_MODEL,
@@ -81,7 +346,7 @@ function parseArgs(argv) {
       options.only = argv[index + 1];
       index += 1;
     } else if (flag === '--model') {
-      options.model = argv[index + 1];
+      options.model = /** @type {string} */ (argv[index + 1]);
       index += 1;
     } else if (flag === '--recompute') {
       options.recompute = true;
@@ -111,14 +376,22 @@ function parseArgs(argv) {
       throw new Error(`unknown argument: ${flag}`);
     }
   }
-  if (options.only && !CRITERIA.includes(options.only)) {
+  if (options.only && !CRITERIA.includes(/** @type {CriterionName} */ (options.only))) {
     throw new Error(`--only must be one of ${CRITERIA.join(', ')}`);
   }
   return options;
 }
 
-/** Run the scorer once for one variant pass and return the recorded pass. */
+/**
+ * Run the scorer once for one variant pass and return the recorded pass.
+ * @param {string} assetPath
+ * @param {string} pass
+ * @param {string} note
+ * @param {string} model
+ * @returns {ScoreOutcome}
+ */
 function score(assetPath, pass, note, model) {
+  /** @type {import('node:child_process').SpawnSyncReturns<string>} */
   const result = spawnSync(
     process.execPath,
     [
@@ -140,20 +413,31 @@ function score(assetPath, pass, note, model) {
   if (result.status !== 0) {
     return { ok: false, status: result.status, stderr: (result.stderr ?? '').trim() };
   }
+  /** @type {ScoresRecord} */
   const record = JSON.parse(readFileSync(SCORES, 'utf8'));
   const entry = record.assets.find((candidate) => candidate.asset === 'chest');
   const recorded = entry?.passes.find((candidate) => candidate.pass === pass);
   if (!recorded) {
     return { ok: false, status: 1, stderr: 'scorer exited 0 but wrote no pass' };
   }
-  const scores = Object.fromEntries(
-    CRITERIA.map((criterion) => [criterion, recorded.scores[criterion]?.score ?? null]),
+  const scores = /** @type {Record<CriterionName, number | null>} */ (
+    Object.fromEntries(
+      CRITERIA.map((criterion) => [criterion, recorded.scores[criterion]?.score ?? null]),
+    )
   );
   return { ok: true, pass: recorded, scores };
 }
 
-/** Score with a bounded retry budget; a reply the scorer rejects is not a score. */
+/**
+ * Score with a bounded retry budget; a reply the scorer rejects is not a score.
+ * @param {string} assetPath
+ * @param {string} pass
+ * @param {string} note
+ * @param {string} model
+ * @returns {(ScoreSuccess & {attempts: string[]}) | ScoreRetryFailure}
+ */
 function scoreWithRetries(assetPath, pass, note, model) {
+  /** @type {string[]} */
   const attempts = [];
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
     const outcome = score(assetPath, pass, note, model);
@@ -168,10 +452,15 @@ function scoreWithRetries(assetPath, pass, note, model) {
  * Read the pre-registered candidates, verify each recipe's hash immediately before
  * scoring it, and collect both passes. A mismatch aborts: a probe that scores an
  * unregistered recipe proves nothing.
+ * @param {CalibrateOptions} options
+ * @returns {ProbeRunResult}
  */
 function runProbes(options) {
+  /** @type {ProbeRegistry} */
   const registry = JSON.parse(readFileSync(PROBE_REGISTRY, 'utf8'));
+  /** @type {CallCounts} */
   const calls = { attempted: 0, rejected: 0 };
+  /** @type {ProbeResultCandidate[]} */
   const results = [];
 
   const selected = registry.candidates.filter(
@@ -186,8 +475,8 @@ function runProbes(options) {
           're-run scripts/calibrate/ceiling.mjs without --no-render',
       );
     }
-    const recipePath = resolve(ROOT, entry.recipe);
-    const candidate = { ...entry, passes: {} };
+    const recipePath = resolve(ROOT, /** @type {string} */ (entry.recipe));
+    const candidate = /** @type {ProbeResultCandidate} */ ({ ...entry, passes: {} });
     for (const pass of ['A', 'B']) {
       const actual = createHash('sha256').update(readFileSync(recipePath)).digest('hex');
       if (actual !== entry.sha256) {
@@ -219,13 +508,23 @@ function runProbes(options) {
   return { registry, calls, results };
 }
 
+/**
+ * @param {Object} probe
+ * @param {ProbeRegistry} probe.registry
+ * @param {CallCounts} probe.calls
+ * @param {ProbeResultCandidate[]} probe.results
+ * @param {CalibrateOptions} options
+ * @returns {void}
+ */
 function writeProbe({ registry, calls: freshCalls, results: fresh }, options) {
   // `--merge --candidate x` folds a re-score into the existing probe report, so a
   // lost reply costs one candidate rather than a full 18-call round.
   let results = fresh;
   let calls = freshCalls;
+  /** @type {string[]} */
   let mergedCandidates = [];
   if (options.merge && existsSync(join(OUT, 'probe.json'))) {
+    /** @type {ProbeReportFile} */
     const previous = JSON.parse(readFileSync(join(OUT, 'probe.json'), 'utf8'));
     const byName = new Map(
       previous.criteria.flatMap((entry) => entry.candidates).map((entry) => [entry.name, entry]),
@@ -244,7 +543,12 @@ function writeProbe({ registry, calls: freshCalls, results: fresh }, options) {
     const reached = candidates.filter((entry) => {
       const a = entry.passes.A?.scores[criterion];
       const b = entry.passes.B?.scores[criterion];
-      return Number.isInteger(a) && Number.isInteger(b) && a >= 4 && b >= 4;
+      return (
+        Number.isInteger(a) &&
+        Number.isInteger(b) &&
+        /** @type {number} */ (a) >= 4 &&
+        /** @type {number} */ (b) >= 4
+      );
     });
     return {
       criterion,
@@ -329,19 +633,28 @@ function writeProbe({ registry, calls: freshCalls, results: fresh }, options) {
   }
 }
 
-/** Score every registered view twice, verifying each artifact hash first. */
+/**
+ * Score every registered view twice, verifying each artifact hash first.
+ * @param {CalibrateOptions} options
+ * @returns {ViewsRunResult}
+ */
 function runViews(options) {
+  /** @type {ViewsRegistry} */
   const registry = JSON.parse(readFileSync(VIEWS_REGISTRY, 'utf8'));
+  /** @type {CallCounts} */
   const calls = { attempted: 0, rejected: 0 };
+  /** @type {ViewResultAsset[]} */
   const results = [];
 
   for (const entry of registry.artifacts) {
     if (options.asset && entry.asset !== options.asset) continue;
+    /** @type {ViewResultAsset} */
     const asset = { asset: entry.asset, width: entry.width, height: entry.height, views: {} };
     for (const view of registry.plan.views) {
       if (options.view && options.view !== view) continue;
       const artifact = entry.views[view];
       const path = resolve(ROOT, artifact.path);
+      /** @type {Array<Record<CriterionName, number | null> | null>} */
       const repeats = [];
       for (let repeat = 1; repeat <= registry.plan.repeats; repeat += 1) {
         if (options.repeat && options.repeat !== repeat) {
@@ -381,12 +694,17 @@ function runViews(options) {
   return { registry, calls, results };
 }
 
-/** Apply the pre-registered rule to the recorded scores. No judgement in code. */
+/**
+ * Apply the pre-registered rule to the recorded scores. No judgement in code.
+ * @param {ViewsRegistry} registry
+ * @param {ViewResultAsset[]} results
+ * @returns {ViewsAnalysis}
+ */
 function analyseViews(registry, results) {
   const rule = registry.plan.rule;
   const perAsset = results.map((entry) => {
     const criteria = CRITERIA.map((criterion) => {
-      const means = {};
+      const means = /** @type {Record<string, number | null>} */ ({});
       let excluded = false;
       let reason = null;
       for (const view of registry.plan.views) {
@@ -402,7 +720,13 @@ function analyseViews(registry, results) {
           excluded = true;
           reason = 'unscored repeat';
         }
-        const values = repeats.filter(Boolean).map((repeat) => repeat[criterion]);
+        const values = /** @type {number[]} */ (
+          repeats
+            .filter(Boolean)
+            .map(
+              (repeat) => /** @type {Record<CriterionName, number | null>} */ (repeat)[criterion],
+            )
+        );
         means[view] =
           values.length > 0 ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
         if (values.length === 2 && Math.abs(values[0] - values[1]) > rule.repeat_agreement) {
@@ -410,7 +734,9 @@ function analyseViews(registry, results) {
           reason = `repeats disagree by more than ${rule.repeat_agreement}`;
         }
       }
-      const scored = Object.values(means).filter((value) => value !== null);
+      const scored = /** @type {number[]} */ (
+        Object.values(means).filter((value) => value !== null)
+      );
       const delta =
         scored.length === registry.plan.views.length
           ? Math.max(...scored) - Math.min(...scored)
@@ -420,7 +746,8 @@ function analyseViews(registry, results) {
     const included = criteria.filter((row) => !row.excluded && row.delta !== null);
     const meanAbs =
       included.length > 0
-        ? included.reduce((sum, row) => sum + row.delta, 0) / included.length
+        ? included.reduce((sum, row) => sum + /** @type {number} */ (row.delta), 0) /
+          included.length
         : null;
     return {
       asset: entry.asset,
@@ -431,6 +758,7 @@ function analyseViews(registry, results) {
     };
   });
 
+  /** @type {BlockingCriterion[]} */
   const blocking = [];
   for (const asset of perAsset) {
     for (const row of asset.criteria) {
@@ -454,7 +782,11 @@ function analyseViews(registry, results) {
 }
 
 /** Refill the slots a lost reply left empty, keeping every other score.
- * The refill is recorded explicitly, so a replaced call is never invisible. */
+ * The refill is recorded explicitly, so a replaced call is never invisible.
+ * @param {ViewsRunResult} raw
+ * @param {PreviousViewsFile} previous
+ * @returns {ViewsMergedResult}
+ */
 function mergeIntoViews(raw, previous) {
   const refills = [...(previous.refills ?? [])];
   const byAsset = new Map(previous.artifacts.map((entry) => [entry.asset, entry]));
@@ -482,6 +814,11 @@ function mergeIntoViews(raw, previous) {
   };
 }
 
+/**
+ * @param {ViewsWriteInput} raw
+ * @param {ViewsAnalysis} analysis
+ * @returns {void}
+ */
 function writeViews(raw, analysis) {
   const { registry, calls } = raw;
   const lines = [
@@ -521,7 +858,7 @@ function writeViews(raw, analysis) {
     lines.push('## Refills', '');
     lines.push('A pass that lost its reply is re-scored in the same registered slot; no');
     lines.push('other score is touched and no candidate is revised.', '');
-    for (const refill of raw.refills) {
+    for (const refill of /** @type {Refill[]} */ (raw.refills)) {
       lines.push(`- ${refill.asset} · ${refill.view} · repeat ${refill.repeat}`);
     }
     lines.push('');
@@ -580,6 +917,10 @@ function writeViews(raw, analysis) {
   if (unscored && raw.replace) process.exitCode = 1;
 }
 
+/**
+ * @param {number[]} values
+ * @returns {number}
+ */
 function mean(values) {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
@@ -588,10 +929,14 @@ function mean(values) {
  * Separation and the scale ceiling are two axes, not one: `lighting` separates a
  * flat fill from a shaded one (1 vs 3) and still has no 4-anchor. The verdict
  * reports separation; `saturated` and `anchor4` report the ceiling.
+ * @param {CalibrationEntry} entry
+ * @returns {CalibrationEntry}
  */
 function finalizeEntry(entry) {
-  const lowValues = [entry.low.A, entry.low.B].filter(Number.isInteger);
-  const highValues = [entry.high.A, entry.high.B].filter(Number.isInteger);
+  const lowValues = /** @type {number[]} */ ([entry.low.A, entry.low.B].filter(Number.isInteger));
+  const highValues = /** @type {number[]} */ (
+    [entry.high.A, entry.high.B].filter(Number.isInteger)
+  );
   entry.low.mean = lowValues.length ? Number(mean(lowValues).toFixed(2)) : null;
   entry.high.mean = highValues.length ? Number(mean(highValues).toFixed(2)) : null;
   if (lowValues.length < 2 || highValues.length < 2) {
@@ -601,18 +946,31 @@ function finalizeEntry(entry) {
     entry.anchor4 = false;
     return entry;
   }
-  const delta = Number((entry.high.mean - entry.low.mean).toFixed(2));
-  const perPass = Math.min(entry.high.A - entry.low.A, entry.high.B - entry.low.B);
+  const highMean = /** @type {number} */ (entry.high.mean);
+  const lowMean = /** @type {number} */ (entry.low.mean);
+  const delta = Number((highMean - lowMean).toFixed(2));
+  const perPass = Math.min(
+    /** @type {number} */ (entry.high.A) - /** @type {number} */ (entry.low.A),
+    /** @type {number} */ (entry.high.B) - /** @type {number} */ (entry.low.B),
+  );
   entry.delta = delta;
   entry.verdict =
     delta >= THRESHOLDS.separates_delta && perPass >= THRESHOLDS.min_pass_delta
       ? 'separates'
       : 'ambiguous';
-  entry.saturated = Math.max(entry.high.A, entry.high.B) <= THRESHOLDS.saturated_max;
-  entry.anchor4 = entry.high.A >= THRESHOLDS.anchor4_min && entry.high.B >= THRESHOLDS.anchor4_min;
+  entry.saturated =
+    Math.max(/** @type {number} */ (entry.high.A), /** @type {number} */ (entry.high.B)) <=
+    THRESHOLDS.saturated_max;
+  entry.anchor4 =
+    /** @type {number} */ (entry.high.A) >= THRESHOLDS.anchor4_min &&
+    /** @type {number} */ (entry.high.B) >= THRESHOLDS.anchor4_min;
   return entry;
 }
 
+/**
+ * @param {CalibrationReport} report
+ * @returns {string}
+ */
 function writeMarkdown(report) {
   const lines = [
     '# Rubric calibration',
@@ -633,7 +991,7 @@ function writeMarkdown(report) {
   for (const entry of report.criteria) {
     const low = entry.low.A === null ? '—' : `${entry.low.A}/${entry.low.B}`;
     const high = entry.high.A === null ? '—' : `${entry.high.A}/${entry.high.B}`;
-    const delta = entry.delta === null ? '—' : entry.delta.toFixed(2);
+    const delta = entry.delta === null ? '—' : /** @type {number} */ (entry.delta).toFixed(2);
     lines.push(
       `| \`${entry.criterion}\` | ${low} | ${high} | ${delta} | **${entry.verdict}** | ${
         entry.anchor4 ? 'yes' : 'no'
@@ -643,8 +1001,8 @@ function writeMarkdown(report) {
   lines.push('', '## Rationales', '');
   for (const entry of report.criteria) {
     lines.push(`### ${entry.criterion}`, '');
-    for (const level of ['low', 'high']) {
-      for (const pass of ['A', 'B']) {
+    for (const level of /** @type {Array<'low' | 'high'>} */ (['low', 'high'])) {
+      for (const pass of /** @type {Array<'A' | 'B'>} */ (['A', 'B'])) {
         const text = entry.rationale[level]?.[pass];
         if (text) lines.push(`- **${level} pass ${pass}:** ${text}`);
       }
@@ -654,6 +1012,7 @@ function writeMarkdown(report) {
   return lines.join('\n');
 }
 
+/** @returns {void} */
 function main() {
   const options = parseArgs(process.argv.slice(2));
   mkdirSync(OUT, { recursive: true });
@@ -661,6 +1020,7 @@ function main() {
   // Recompute verdicts from recorded scores without spending another call.
   if (options.recompute) {
     const path = join(OUT, 'report.json');
+    /** @type {CalibrationReport} */
     const report = JSON.parse(readFileSync(path, 'utf8'));
     report.criteria = report.criteria.map(finalizeEntry);
     report.recomputed_at = new Date().toISOString();
@@ -686,6 +1046,7 @@ function main() {
     ? CRITERIA.filter((criterion) => criterion === options.only)
     : CRITERIA;
   const calls = { attempted: 0, rejected: 0 };
+  /** @type {CalibrationEntry[]} */
   const results = [];
 
   try {
@@ -703,7 +1064,10 @@ function main() {
       if (options.mergeViews) {
         const path = join(VIEWS_TRACK, 'views.json');
         if (!existsSync(path)) throw new Error('--merge-views needs an existing views.json');
-        raw = mergeIntoViews(raw, JSON.parse(readFileSync(path, 'utf8')));
+        raw = mergeIntoViews(
+          raw,
+          /** @type {PreviousViewsFile} */ (JSON.parse(readFileSync(path, 'utf8'))),
+        );
       }
       writeViews(
         { ...raw, model: options.model, replace: options.replace },
@@ -712,6 +1076,7 @@ function main() {
       return;
     }
     for (const criterion of selected) {
+      /** @type {CalibrationEntry} */
       const entry = {
         criterion,
         low: {},
@@ -719,7 +1084,7 @@ function main() {
         rationale: { low: {}, high: {} },
         attempts: [],
       };
-      for (const level of ['low', 'high']) {
+      for (const level of /** @type {Array<'low' | 'high'>} */ (['low', 'high'])) {
         const recipe = join(VARIANTS, criterion, `${level}.px.json`);
         const assets = {
           A: join(VARIANTS, criterion, `${level}.8x.png`),
@@ -728,7 +1093,7 @@ function main() {
         if (!existsSync(assets.A) || !existsSync(assets.B)) {
           throw new Error(`missing artifacts for ${criterion}/${level}; run the generator first`);
         }
-        for (const pass of ['A', 'B']) {
+        for (const pass of /** @type {Array<'A' | 'B'>} */ (['A', 'B'])) {
           calls.attempted += 1;
           const outcome = scoreWithRetries(
             assets[pass],
@@ -774,10 +1139,13 @@ function main() {
   let merged = results;
   let totalCalls = calls;
   if (options.merge && existsSync(join(OUT, 'report.json'))) {
+    /** @type {CalibrationReport} */
     const previous = JSON.parse(readFileSync(join(OUT, 'report.json'), 'utf8'));
     const byCriterion = new Map(previous.criteria.map((entry) => [entry.criterion, entry]));
     for (const entry of results) byCriterion.set(entry.criterion, entry);
-    merged = CRITERIA.map((criterion) => byCriterion.get(criterion)).filter(Boolean);
+    merged = /** @type {CalibrationEntry[]} */ (
+      CRITERIA.map((criterion) => byCriterion.get(criterion)).filter(Boolean)
+    );
     totalCalls = {
       attempted: (previous.calls?.attempted ?? 0) + calls.attempted,
       rejected: (previous.calls?.rejected ?? 0) + calls.rejected,
@@ -811,6 +1179,7 @@ function main() {
 try {
   main();
 } catch (error) {
+  // @ts-expect-error checkJs types catch variables as unknown; the failure is reported verbatim.
   process.stderr.write(`calibrate: ${error.message}\n`);
   process.exit(1);
 }

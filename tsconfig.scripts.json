@@ -15,5 +15,11 @@
     "forceConsistentCasingInFileNames": true,
     "noEmit": true
   },
-  "include": ["scripts/rubric-report.mjs", "scripts/calls-report.mjs", "scripts/upscale.mjs"]
+  "include": [
+    "scripts/rubric-report.mjs",
+    "scripts/calls-report.mjs",
+    "scripts/upscale.mjs",
+    "scripts/rubric.mjs",
+    "scripts/calibrate.mjs"
+  ]
 }
