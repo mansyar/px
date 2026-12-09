@@ -162,6 +162,29 @@ wrong number in one row, and the two look identical from the outside.
 Never silence a finding by loosening `small`: that row is the compatibility
 contract, and the benchmarks fail loudly when it moves.
 
+## The `strict` style key
+
+`px.style.json` accepts an optional boolean `strict` key (2026-12-09). It is
+the project-level default for the lint gate: when it is `true`, `warning`
+findings fail `render`/`validate` exactly as if `--strict` had been passed
+(the tiers themselves are documented in `docs/lint-thresholds.md`).
+
+- **Type:** boolean only. Any other value (`"yes"`, `1`, …) rejects with
+  `E_BAD_PARAM` through the ordinary style reader.
+- **Absent means false.** An absent key — or an absent `px.style.json`
+  altogether — contributes `false`; the strict-defaulting path never raises
+  `E_STYLE_MISSING` for a missing fallback file.
+- **Resolution:** a recipe whose design already resolved a style returns that
+  style's `strict` (the design style wins). Otherwise the `px.style.json` in
+  the recipe's own directory is read. The CLI and the MCP server resolve the
+  same file.
+- **One-way per call:** effective strict is the per-call `--strict` / MCP
+  `strict` parameter OR this style default. A call can force strict on; no
+  flag or parameter forces it off, so turning warnings back into reports
+  means setting `"strict": false` (or removing the key) in the style file and
+  omitting the per-call flag. `error`-tier findings (`OUT_OF_BOUNDS`,
+  `ORPHAN_PIXEL`) block regardless of this key.
+
 ## Determinism and cost
 
 Deriving a profile is four comparisons on the two dimensions, done once per

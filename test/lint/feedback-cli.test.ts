@@ -249,6 +249,9 @@ describe('strict mode', () => {
     expect(strict.envelope.ok).toBe(false);
     expect(strict.envelope.error?.code).toBe('E_LINT_GATE');
     expect(strict.envelope.error?.hint).toContain('--strict');
+    expect(strict.envelope.error?.hint).toContain('always block');
+    expect(strict.envelope.error?.hint).toContain('px.style.json');
+    expect(strict.envelope.error?.message).not.toContain('block under --strict');
     expect(strict.envelope.findings?.some((finding) => finding.code === 'LOW_CONTRAST')).toBe(true);
   });
 

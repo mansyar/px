@@ -92,8 +92,8 @@ describe('attribution', () => {
       severities[rule.code] = rule.severity;
     }
     expect(severities).toEqual({
-      OUT_OF_BOUNDS: 'warning',
-      ORPHAN_PIXEL: 'warning',
+      OUT_OF_BOUNDS: 'error',
+      ORPHAN_PIXEL: 'error',
       JAGGY_LINE: 'info',
       LOW_CONTRAST: 'warning',
       VALUE_COLLISION: 'warning',

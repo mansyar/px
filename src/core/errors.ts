@@ -163,7 +163,7 @@ export const ERROR_HINTS: Record<ErrorCode, string> = {
   E_SWAP_INCOMPATIBLE:
     'Swap onto a family that resolves every role or colour index the source provides.',
   E_LINT_GATE:
-    'Fix the warnings above, or drop --strict to report them without failing the command.',
+    'Fix the blocking findings above. Dropping --strict only unblocks warnings, and only when the style profile does not also enable strict; turning off strict in px.style.json unblocks warnings too. Error findings always block.',
   E_DIFF_SIZE:
     'Diff compares renders pixel for pixel, so both images must share a canvas size; compare against a render of a recipe with the same width and height.',
   E_STYLE_MISSING:

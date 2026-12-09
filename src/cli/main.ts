@@ -179,7 +179,7 @@ export function runCli(argv: readonly string[], io: CliIo): number {
       const blocking = findings.filter((finding) => finding.severity !== 'info').length;
       const error = new PxError(
         'E_LINT_GATE',
-        `${blocking} lint finding${blocking === 1 ? '' : 's'} block under --strict`,
+        `${blocking} lint finding${blocking === 1 ? '' : 's'} block${blocking === 1 ? 's' : ''} the command`,
       );
       io.stdout(gateEnvelope(parsed.command, error, payload, parsed.pretty));
       return EXIT_LINT;
