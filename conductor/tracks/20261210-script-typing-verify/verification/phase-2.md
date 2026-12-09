@@ -86,3 +86,15 @@ plus this evidence file and `.conductor/evidence/` artifacts. `package.json` unc
 - The first post-edit capture used `cmd` raw redirection and differed from baseline only by LF vs CRLF line endings imposed by
   the baseline's PowerShell redirection; it was discarded and re-captured with PowerShell native redirection, matching baseline
   byte-for-byte (18/18). No invocation ran any scoring, network, credentialed, or file-writing mode at any point.
+
+## Primary verification
+
+- Date: 2026-12-10 (~09:29–09:33 +11:00, primary-agent independent verification)
+- Phase base: `276361f264a9ed9a1602ccb5fd0a94c8749922c2`; subagent head `9b8910d` squashed (guard `can_squash: true`) into phase commit `0252b37333855093d17df71aa79e76e3be66acc9`.
+- Guard: `phase_guard.py --phase 2 --phase-base 276361f... --reported-commits 13afe71,4396cf7,9b8910d` → `ok: true`, clean tree, no state/secret violations; diff confined to Touches + this evidence file.
+- Diff audit (primary): `git diff -w` non-comment lines (86) reviewed individually — all are JSDoc cast wrappers (`/** @type {...} */ (expr)`, runtime no-ops) and Biome re-wrapping of those casts, except the accepted deviation below. Suspicious-looking hunks spot-checked unfiltered and confirmed intact: `writeProbe` reached-filter (`a >= 4 && b >= 4` cast-preserved), `mergeIntoViews` JSON.parse argument (cast-preserved), `finalizeEntry` delta/perPass expressions.
+- DEVIATION (accepted, recorded here): in `finalizeEntry`, `entry.high.mean`/`entry.low.mean` were extracted into `highMean`/`lowMean` locals feeding the identical `delta` expression, and Biome's `check --write` reflowed several cast expressions (whitespace only). Same plain property reads, same values, single evaluation; no logic, string, ordering, or output change. The brief asked for annotations only; this minimal extraction arose because Biome reflow merged a cast across an arithmetic operand and re-broke the typecheck. Flagged for the reviewer.
+- Independent re-runs by primary: `pnpm typecheck:scripts` exit 0; `pnpm exec biome check scripts/rubric.mjs scripts/calibrate.mjs` exit 0; all six offline-safe invocations re-run by primary (`.conductor/evidence/script-typing/primary-phase2-check/`) — exit 1 each, stdout empty, stderr byte-identical to the P2.T0 baseline (line-ending normalized); `test/art/scores.json` sha256 `E5CCE080...` unchanged.
+- Suppressions this phase: 4 justified `@ts-expect-error` (cumulative with Phase 1: 7; final audit in Phase 3), 0 `@ts-nocheck`.
+- `pnpm verify` exit 0 (131 test files / 1234 tests passed; 1 pre-existing biome warning in untouched `test/recipe/version-1-2.test.ts`).
+- Verdict: **verified** (with the recorded deviation above). Recorded in the Phase 2 checkpoint conductor-state commit.

@@ -26,13 +26,13 @@
 - **Covers:** FR-2 (part), FR-5, FR-6
 - **Touches:** `scripts/rubric.mjs`, `scripts/calibrate.mjs`, `tsconfig.scripts.json`
 - **Verification:** `pnpm typecheck:scripts` exits 0 (include expanded); offline-safe invocations only (`--help`/usage/dry paths) behave identically
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P2.T1: Type `rubric.mjs`** — covers: FR-2, FR-5, FR-6
-  - [ ] **P2.T1.1:** JSDoc-type `scripts/rubric.mjs` (env/credential JSON, fetch payloads, `scores.json` shapes) — annotations only; network/credential behavior untouched; any `@ts-expect-error` justified in one line
-- [ ] **P2.T2: Type `calibrate.mjs` + expand include** — covers: FR-2, FR-6
-  - [ ] **P2.T2.1:** JSDoc-type `scripts/calibrate.mjs` (`spawnSync` subprocess results, snapshot/restore logic untouched); expand `tsconfig.scripts.json` include to cover both files
-  - [ ] **P2.T2.2:** Confirm offline-safe paths (`--help`/usage errors) match pre-change behavior; run no credentialed scoring
+- [x] **P2.T1: Type `rubric.mjs`** — covers: FR-2, FR-5, FR-6
+  - [x] **P2.T1.1:** JSDoc-type `scripts/rubric.mjs` (env/credential JSON, fetch payloads, `scores.json` shapes) — annotations only; network/credential behavior untouched; any `@ts-expect-error` justified in one line
+- [x] **P2.T2: Type `calibrate.mjs` + expand include** — covers: FR-2, FR-6
+  - [x] **P2.T2.1:** JSDoc-type `scripts/calibrate.mjs` (`spawnSync` subprocess results, snapshot/restore logic untouched); expand `tsconfig.scripts.json` include to cover both files
+  - [x] **P2.T2.2:** Confirm offline-safe paths (`--help`/usage errors) match pre-change behavior; run no credentialed scoring
 
 ## Phase 3: Calibrate subtools + verify closeout
 
