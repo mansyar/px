@@ -28,6 +28,48 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/**
+ * @typedef {Object} CallsOptions
+ * @property {string | null} asset
+ * @property {string | null} root
+ */
+/**
+ * @typedef {'v1' | 'v2' | 'personal'} TranscriptSet
+ */
+/**
+ * @typedef {Object} TranscriptRef
+ * @property {TranscriptSet} set
+ * @property {string} path
+ */
+/**
+ * @typedef {Object} BucketCounts
+ * @property {number} authoring
+ * @property {number} inspection
+ * @property {number} output
+ */
+/**
+ * @typedef {Object} TranscriptSummary
+ * @property {string} asset
+ * @property {BucketCounts} counts
+ * @property {number} total
+ */
+/**
+ * @typedef {Object} TranscriptRow
+ * @property {TranscriptSet} set
+ * @property {string} asset
+ * @property {BucketCounts} counts
+ * @property {number} total
+ */
+/**
+ * @typedef {Object} TranscriptCall
+ * @property {string} verb
+ */
+/**
+ * @typedef {Object} TranscriptRecord
+ * @property {unknown} [asset]
+ * @property {TranscriptCall[]} [calls]
+ */
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 const DEFAULT_ROOT = join(ROOT, 'test/art');
@@ -36,29 +78,49 @@ const AUTHORING = new Set(['init', 'draw', 'edit', 'fix', 'frame', 'anchor']);
 const INSPECTION = new Set(['inspect', 'validate', 'brief', 'critique', 'diff']);
 const OUTPUT = new Set(['render']);
 
+/** @type {Record<TranscriptSet, number>} */
 const SET_ORDER = { v1: 0, v2: 1, personal: 2 };
 
+/**
+ * @returns {string}
+ */
 function usageText() {
   return 'usage: node scripts/calls-report.mjs [--asset <name>] [--root <dir>]\n';
 }
 
+/**
+ * @param {string} message
+ * @returns {never}
+ */
 function usage(message) {
   process.stderr.write(`${message}\n\n`);
   process.stderr.write(usageText());
   process.exit(1);
 }
 
+/**
+ * @returns {never}
+ */
 function help() {
   process.stdout.write(usageText());
   process.exit(0);
 }
 
+/**
+ * @param {string} message
+ * @returns {never}
+ */
 function fail(message) {
   process.stderr.write(`calls-report: ${message}\n`);
   process.exit(1);
 }
 
+/**
+ * @param {string[]} argv
+ * @returns {CallsOptions}
+ */
 function parseArgs(argv) {
+  /** @type {CallsOptions} */
   const options = { asset: null, root: null };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -84,27 +146,45 @@ function parseArgs(argv) {
   return options;
 }
 
+/**
+ * @param {string} name
+ * @returns {boolean}
+ */
 function isCallsFile(name) {
   return name.endsWith('.calls.json');
 }
 
+/**
+ * @param {string} dir
+ * @returns {import('node:fs').Dirent[]}
+ */
 function readDir(dir) {
   try {
     return readdirSync(dir, { withFileTypes: true });
   } catch (error) {
+    // @ts-expect-error checkJs types catch variables as unknown; the read failure is reported verbatim.
     fail(`cannot read ${dir}: ${error.message}`);
   }
 }
 
-/** Call transcripts directly inside `dir`, as absolute paths. */
+/**
+ * Call transcripts directly inside `dir`, as absolute paths.
+ * @param {string} dir
+ * @returns {string[]}
+ */
 function callsFilesIn(dir) {
   return readDir(dir)
     .filter((entry) => entry.isFile() && isCallsFile(entry.name))
     .map((entry) => join(dir, entry.name));
 }
 
-/** Call transcripts in asset directories directly inside `dir`. */
+/**
+ * Call transcripts in asset directories directly inside `dir`.
+ * @param {string} dir
+ * @returns {string[]}
+ */
 function callsFilesInSubdirs(dir) {
+  /** @type {string[]} */
   const files = [];
   for (const entry of readDir(dir)) {
     if (entry.isDirectory()) {
@@ -118,8 +198,11 @@ function callsFilesInSubdirs(dir) {
  * Every transcript under the art root, tagged with its set: v1 transcripts
  * sit directly under the root or one directory below it, v2 under
  * `<root>/v2/`, and personal under `<root>/personal/`.
+ * @param {string} root
+ * @returns {TranscriptRef[]}
  */
 function collectTranscripts(root) {
+  /** @type {TranscriptRef[]} */
   const transcripts = [];
   for (const path of callsFilesIn(root)) {
     transcripts.push({ set: 'v1', path });
@@ -142,6 +225,11 @@ function collectTranscripts(root) {
   return transcripts;
 }
 
+/**
+ * @param {string} verb
+ * @param {string} path
+ * @returns {'authoring' | 'inspection' | 'output'}
+ */
 function bucketFor(verb, path) {
   if (AUTHORING.has(verb)) {
     return 'authoring';
@@ -155,11 +243,17 @@ function bucketFor(verb, path) {
   fail(`unknown verb ${verb} in ${path}`);
 }
 
+/**
+ * @param {string} path
+ * @returns {TranscriptSummary}
+ */
 function readTranscript(path) {
+  /** @type {TranscriptRecord} */
   let record;
   try {
     record = JSON.parse(readFileSync(path, 'utf8'));
   } catch (error) {
+    // @ts-expect-error checkJs types catch variables as unknown; the read failure is reported verbatim.
     fail(`cannot read ${path}: ${error.message}`);
   }
   if (!Array.isArray(record.calls) || record.calls.length === 0) {
@@ -169,6 +263,7 @@ function readTranscript(path) {
     typeof record.asset === 'string' && record.asset.length > 0
       ? record.asset
       : basename(path, '.calls.json');
+  /** @type {BucketCounts} */
   const counts = { authoring: 0, inspection: 0, output: 0 };
   for (const call of record.calls) {
     counts[bucketFor(call?.verb, path)] += 1;
@@ -207,7 +302,9 @@ function main() {
     totals.total += row.total;
   }
 
+  /** @type {(count: number, one: string, many: string) => string} */
   const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+  /** @type {string[]} */
   const lines = [];
   lines.push(
     `calls report — ${plural(shown.length, 'transcript', 'transcripts')}, ` +

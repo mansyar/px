@@ -19,12 +19,52 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/**
+ * @typedef {Object} CriterionScore
+ * @property {number} score
+ * @property {unknown} [why]
+ */
+/**
+ * @typedef {Object} RubricPass
+ * @property {string} pass
+ * @property {string} [model]
+ * @property {string} [view]
+ * @property {Record<string, CriterionScore>} scores
+ */
+/**
+ * @typedef {Object} RubricAsset
+ * @property {string} asset
+ * @property {RubricPass[]} passes
+ */
+/**
+ * @typedef {Object} RubricVerdict
+ * @property {number} [mean]
+ * @property {string} [result]
+ * @property {unknown} [note]
+ */
+/**
+ * @typedef {Object} ScoresRecord
+ * @property {RubricAsset[]} assets
+ * @property {RubricVerdict} [verdict]
+ * @property {string} [scored_by]
+ */
+/**
+ * @typedef {Object} ReportOptions
+ * @property {string | null} asset
+ * @property {'A' | 'B' | null} pass
+ * @property {number | null} below
+ */
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 const SCORES = join(ROOT, 'test/art/scores.json');
 
 const WIDTH = 78;
 
+/**
+ * @param {string} message
+ * @returns {never}
+ */
 function usage(message) {
   process.stderr.write(`${message}\n\n`);
   process.stderr.write(
@@ -33,7 +73,12 @@ function usage(message) {
   process.exit(1);
 }
 
+/**
+ * @param {string[]} argv
+ * @returns {ReportOptions}
+ */
 function parseArgs(argv) {
+  /** @type {ReportOptions} */
   const options = { asset: null, pass: null, below: null };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -66,7 +111,12 @@ function parseArgs(argv) {
   return options;
 }
 
-/** Greedy wrap with a hanging indent, so a long reason stays readable. */
+/**
+ * Greedy wrap with a hanging indent, so a long reason stays readable.
+ * @param {string} text
+ * @param {string} indent
+ * @returns {string}
+ */
 function wrap(text, indent) {
   const words = text.split(/\s+/).filter((word) => word.length > 0);
   const lines = [];
@@ -85,6 +135,10 @@ function wrap(text, indent) {
   return lines.map((entry) => `${indent}${entry}`).join('\n');
 }
 
+/**
+ * @param {number[]} values
+ * @returns {number}
+ */
 function mean(values) {
   return values.reduce((total, value) => total + value, 0) / values.length;
 }
@@ -92,10 +146,12 @@ function mean(values) {
 function main() {
   const options = parseArgs(process.argv.slice(2));
 
+  /** @type {ScoresRecord} */
   let record;
   try {
     record = JSON.parse(readFileSync(SCORES, 'utf8'));
   } catch (error) {
+    // @ts-expect-error checkJs types catch variables as unknown; the read failure is reported verbatim.
     process.stderr.write(`rubric-report: cannot read ${SCORES}: ${error.message}\n`);
     process.exit(1);
   }
@@ -121,7 +177,9 @@ function main() {
   }
 
   const verdict = record.verdict ?? {};
+  /** @type {string[]} */
   const lines = [];
+  /** @type {(count: number, one: string, many: string) => string} */
   const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
   lines.push(
     `rubric report — ${plural(assets.length, 'asset', 'assets')}, ` +
@@ -132,6 +190,7 @@ function main() {
       `scored by ${record.scored_by ?? 'unknown'}`,
   );
 
+  /** @type {Map<string, number[]>} */
   const perCriterion = new Map();
   for (const { pass } of passes) {
     for (const [criterion, entry] of Object.entries(pass.scores)) {

@@ -33,11 +33,119 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/**
+ * @typedef {'silhouette' | 'value_separation' | 'lighting' | 'edge_language' | 'cluster_discipline' | 'palette_craft'} CriterionName
+ */
+/**
+ * @typedef {Object} CriterionScore
+ * @property {number} score
+ * @property {string} [why]
+ */
+/**
+ * @typedef {Object} ModelCriterionScore
+ * @property {number} score
+ * @property {string} rationale
+ */
+/**
+ * @typedef {Object} ModelReply
+ * @property {Record<CriterionName, ModelCriterionScore>} criteria
+ */
+/**
+ * @typedef {Object} ChatMessage
+ * @property {unknown} [content]
+ */
+/**
+ * @typedef {Object} ChatChoice
+ * @property {ChatMessage} [message]
+ */
+/**
+ * @typedef {Object} ChatCompletionResponse
+ * @property {ChatChoice[]} [choices]
+ */
+/**
+ * @typedef {Object} VerdictFailure
+ * @property {string} asset
+ * @property {string} pass
+ * @property {CriterionName} criterion
+ * @property {number} score
+ */
+/**
+ * @typedef {Object} RubricVerdict
+ * @property {string} [result]
+ * @property {number} [mean]
+ * @property {number} threshold_mean
+ * @property {number} min_allowed
+ * @property {string} [basis]
+ * @property {VerdictFailure[]} [failures]
+ * @property {string} [caveat]
+ * @property {unknown} [note]
+ */
+/**
+ * @typedef {Object} RubricPass
+ * @property {string} pass
+ * @property {string} [scorer]
+ * @property {string} [model]
+ * @property {string} [artifact_path]
+ * @property {string} [view]
+ * @property {string} [subject]
+ * @property {string} [asset]
+ * @property {string} [note]
+ * @property {Record<CriterionName, CriterionScore>} scores
+ */
+/**
+ * @typedef {Object} RubricAsset
+ * @property {string} asset
+ * @property {string} [artifact]
+ * @property {RubricPass[]} passes
+ */
+/**
+ * @typedef {Object} ScoresRecord
+ * @property {number} [schema]
+ * @property {string} [rubric]
+ * @property {string} [scored_by]
+ * @property {string} [scored_at]
+ * @property {CriterionName[]} [criteria]
+ * @property {RubricVerdict} verdict
+ * @property {RubricAsset[]} assets
+ */
+/**
+ * @typedef {Object} CredentialServer
+ * @property {Record<string, string>} [environment]
+ * @property {Record<string, string>} [env]
+ */
+/**
+ * @typedef {Object} CredentialConfig
+ * @property {Record<string, CredentialServer>} [mcp]
+ * @property {Record<string, CredentialServer>} [mcpServers]
+ */
+/**
+ * @typedef {Object} RubricCredentials
+ * @property {string} [apiKey]
+ * @property {string} [baseUrl]
+ * @property {string} [model]
+ */
+/**
+ * @typedef {Object} RubricOptions
+ * @property {string | null | undefined} asset
+ * @property {string | null | undefined} artifact
+ * @property {string | null | undefined} pass
+ * @property {string | null | undefined} model
+ * @property {string | null | undefined} note
+ * @property {boolean} replace
+ * @property {boolean} dryRun
+ */
+/**
+ * @typedef {Object} ReadRecordResult
+ * @property {ScoresRecord} record
+ * @property {RubricAsset} entry
+ */
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 const SCORES = join(ROOT, 'test/art/scores.json');
 const EVIDENCE = join(ROOT, '.conductor/evidence/art');
 
+/** @type {CriterionName[]} */
 export const CRITERIA = [
   'silhouette',
   'value_separation',
@@ -47,6 +155,7 @@ export const CRITERIA = [
   'palette_craft',
 ];
 
+/** @type {Record<CriterionName, Record<number, string>>} */
 export const ANCHORS = {
   silhouette: {
     1: 'reads as an unidentifiable blob at 1x',
@@ -83,6 +192,10 @@ export const ANCHORS = {
 const ASSETS = ['potion', 'sword', 'humanoid', 'chest', 'character', 'prop', 'scene'];
 const PASSES = ['A', 'B'];
 
+/**
+ * @param {string} message
+ * @returns {never}
+ */
 function usage(message) {
   process.stderr.write(`${message}\n\n`);
   process.stderr.write(
@@ -92,7 +205,12 @@ function usage(message) {
   process.exit(1);
 }
 
+/**
+ * @param {string[]} argv
+ * @returns {RubricOptions}
+ */
 function parseArgs(argv) {
+  /** @type {RubricOptions} */
   const options = {
     asset: null,
     artifact: null,
@@ -139,6 +257,10 @@ function parseArgs(argv) {
   return options;
 }
 
+/**
+ * @param {string} asset
+ * @returns {string}
+ */
 function prompt(asset) {
   const lines = [
     `You are scoring the pixel-art asset "${asset}" against a fixed rubric.`,
@@ -162,6 +284,7 @@ function prompt(asset) {
  * Resolve the credential without ever putting it in a file, an argument or a log.
  * `PX_RUBRIC_CREDENTIALS` points at an opencode config; the `agent-vision` MCP entry
  * there already carries the key, base URL and model for a Gemini endpoint.
+ * @returns {RubricCredentials}
  */
 function resolveCredentials() {
   const path = process.env.PX_RUBRIC_CREDENTIALS;
@@ -169,10 +292,12 @@ function resolveCredentials() {
     return {};
   }
   const file = path.startsWith('~') ? join(homedir(), path.slice(1)) : resolve(ROOT, path);
+  /** @type {CredentialConfig} */
   let config;
   try {
     config = JSON.parse(readFileSync(file, 'utf8'));
   } catch (error) {
+    // @ts-expect-error checkJs types catch variables as unknown; the read failure is reported verbatim.
     process.stderr.write(`rubric: cannot read credentials file ${file}: ${error.message}\n`);
     process.exit(2);
   }
@@ -186,21 +311,30 @@ function resolveCredentials() {
   };
 }
 
+/**
+ * @param {string} baseUrl
+ * @returns {string}
+ */
 function endpointFor(baseUrl) {
   const trimmed = baseUrl.replace(/\/+$/, '');
   return trimmed.endsWith('/chat/completions') ? trimmed : `${trimmed}/chat/completions`;
 }
 
-/** Recompute the verdict from every pass, so a write cannot leave it stale. */
+/**
+ * Recompute the verdict from every pass, so a write cannot leave it stale.
+ * @param {ScoresRecord} record
+ * @returns {RubricVerdict}
+ */
 function recomputeVerdict(record) {
   const passes = record.assets.flatMap((asset) => asset.passes);
   const scores = passes.flatMap((pass) =>
     CRITERIA.map((criterion) => pass.scores?.[criterion]?.score),
   );
-  const scored = scores.filter((score) => Number.isInteger(score));
+  const scored = /** @type {number[]} */ (scores.filter((score) => Number.isInteger(score)));
   const mean = Number(
     (scored.reduce((total, score) => total + score, 0) / scored.length).toFixed(2),
   );
+  /** @type {VerdictFailure[]} */
   const failures = [];
   for (const asset of record.assets) {
     for (const pass of asset.passes) {
@@ -229,12 +363,21 @@ function recomputeVerdict(record) {
   return record.verdict;
 }
 
+/**
+ * @param {string} asset
+ * @param {string} pass
+ * @param {boolean} replace
+ * @returns {ReadRecordResult}
+ */
 function readRecord(asset, pass, replace) {
+  /** @type {ScoresRecord} */
   let record;
   try {
     record = JSON.parse(readFileSync(SCORES, 'utf8'));
   } catch (error) {
+    // @ts-expect-error checkJs types catch variables as unknown; the ENOENT probe is read verbatim.
     if (error.code !== 'ENOENT') {
+      // @ts-expect-error checkJs types catch variables as unknown; the read failure is reported verbatim.
       throw new Error(`cannot read ${SCORES}: ${error.message}`);
     }
     record = {
@@ -271,6 +414,7 @@ function readRecord(asset, pass, replace) {
   return { record, entry };
 }
 
+/** @returns {Promise<void>} */
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   if (!options.asset) {
@@ -279,7 +423,7 @@ async function main() {
   if (!ASSETS.includes(options.asset)) {
     usage(`unknown asset "${options.asset}"; expected one of ${ASSETS.join(', ')}`);
   }
-  if (!PASSES.includes(options.pass)) {
+  if (!PASSES.includes(/** @type {string} */ (options.pass))) {
     usage('--pass must be A or B (1 and 2 are accepted as aliases)');
   }
 
@@ -305,7 +449,7 @@ async function main() {
 
   const { record, entry: assetEntry } = readRecord(
     options.asset,
-    options.pass,
+    /** @type {string} */ (options.pass),
     options.replace || options.dryRun,
   );
 
@@ -332,13 +476,14 @@ async function main() {
     );
     process.exit(1);
   }
-  const payload = await response.json();
+  const payload = /** @type {ChatCompletionResponse} */ (await response.json());
   const text = payload?.choices?.[0]?.message?.content;
   if (typeof text !== 'string') {
     process.stderr.write('rubric: model returned no message content\n');
     process.exit(1);
   }
 
+  /** @type {ModelReply} */
   let parsed;
   try {
     parsed = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ''));
@@ -347,7 +492,7 @@ async function main() {
     process.exit(1);
   }
 
-  const criteria = parsed?.criteria;
+  const criteria = /** @type {Record<CriterionName, ModelCriterionScore>} */ (parsed?.criteria);
   const problems = [];
   for (const criterion of CRITERIA) {
     const scored = criteria?.[criterion];
@@ -369,7 +514,7 @@ async function main() {
     process.exit(1);
   }
 
-  const scores = {};
+  const scores = /** @type {Record<CriterionName, CriterionScore>} */ ({});
   for (const criterion of CRITERIA) {
     scores[criterion] = {
       score: criteria[criterion].score,
@@ -380,8 +525,9 @@ async function main() {
   const relative = artifact.startsWith(ROOT)
     ? artifact.slice(ROOT.length + 1).replaceAll('\\', '/')
     : artifact;
+  /** @type {RubricPass} */
   const scored = {
-    pass: options.pass,
+    pass: /** @type {string} */ (options.pass),
     scorer: 'vision-model',
     model,
     artifact_path: relative,

@@ -16,16 +16,102 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
+/**
+ * @typedef {Object} RecipeOp
+ * @property {string} op
+ * @property {string} [part]
+ * @property {number} [x]
+ * @property {number} [y]
+ * @property {string[]} [grid]
+ * @property {Record<string, string>} [legend]
+ * @property {string} [color]
+ * @property {string} [mode]
+ * @property {string} [where]
+ * @property {number} [bands]
+ * @property {string} [light_dir]
+ */
+/**
+ * @typedef {Object} AsciiBlitOp
+ * @property {string} op
+ * @property {string} part
+ * @property {number} x
+ * @property {number} y
+ * @property {string[]} grid
+ * @property {Record<string, string>} legend
+ */
+/**
+ * @typedef {Object} Cell
+ * @property {number} row
+ * @property {number} col
+ * @property {number} x
+ * @property {number} y
+ * @property {string} char
+ */
+/**
+ * @typedef {Object} PaletteFamily
+ * @property {{ base: string, stops?: number }} [derive]
+ * @property {Record<string, string>} [ramp]
+ */
+/**
+ * @typedef {Object} RecipeLayer
+ * @property {string} [id]
+ * @property {RecipeOp[]} ops
+ */
+/**
+ * @typedef {Object} Recipe
+ * @property {Record<string, PaletteFamily>} palette
+ * @property {RecipeLayer[]} layers
+ */
+/**
+ * @typedef {Object} RampOptions
+ * @property {number[]} [lSteps]
+ * @property {number} [warm]
+ * @property {number} [cool]
+ * @property {number} [satScale]
+ */
+/**
+ * @typedef {Object} Candidate
+ * @property {string} criterion
+ * @property {string} name
+ * @property {string} intent
+ * @property {string} treatment
+ * @property {(recipe: Recipe) => void} apply
+ */
+/**
+ * @typedef {Object} CeilingCandidateEntry
+ * @property {string} criterion
+ * @property {string} name
+ * @property {string} intent
+ * @property {string} treatment
+ * @property {string} recipe
+ * @property {string} sha256
+ * @property {Record<string, string>} [artifacts]
+ */
+
 const BASE = 'test/art/chest/chest.px.json';
 const OUT = '.conductor/evidence/ceiling';
 const TRACK = 'conductor/tracks/20261113-rubric-ceiling-probe/verification/ceiling';
 const GLYPHS = ['0', '1', '2', '3', '4'];
 
-const load = () => JSON.parse(readFileSync(BASE, 'utf8'));
+/**
+ * @returns {Recipe}
+ */
+const load = () => /** @type {Recipe} */ (JSON.parse(readFileSync(BASE, 'utf8')));
+/**
+ * @param {Recipe} recipe
+ * @returns {AsciiBlitOp[]}
+ */
 const blits = (recipe) =>
-  recipe.layers.flatMap((layer) => layer.ops).filter((op) => op.op === 'ascii_blit');
+  /** @type {AsciiBlitOp[]} */ (
+    recipe.layers.flatMap((layer) => layer.ops).filter((op) => op.op === 'ascii_blit')
+  );
 
+/**
+ * @param {AsciiBlitOp} op
+ * @returns {Cell[]}
+ */
 function cells(op) {
+  /** @type {Cell[]} */
   const out = [];
   for (let row = 0; row < op.grid.length; row += 1) {
     for (let col = 0; col < op.grid[row].length; col += 1) {
@@ -36,6 +122,11 @@ function cells(op) {
   return out;
 }
 
+/**
+ * @param {AsciiBlitOp} op
+ * @param {Cell} cell
+ * @param {string} char
+ */
 function setCell(op, cell, char) {
   const rows = op.grid.map((line) => [...line]);
   rows[cell.row][cell.col] = char;
@@ -44,10 +135,22 @@ function setCell(op, cell, char) {
 
 /* --------------------------------------------------------------- colour math */
 
+/**
+ * @param {string} hex
+ * @returns {[number, number, number]}
+ */
 function hexToRgb(hex) {
-  return [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255);
+  return /** @type {[number, number, number]} */ (
+    [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
+  );
 }
 
+/**
+ * @param {number} r
+ * @param {number} g
+ * @param {number} b
+ * @returns {[number, number, number]}
+ */
 function rgbToHsl(r, g, b) {
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
@@ -62,7 +165,19 @@ function rgbToHsl(r, g, b) {
   return [h, s, l];
 }
 
+/**
+ * @param {number} h
+ * @param {number} s
+ * @param {number} l
+ * @returns {string}
+ */
 function hslToHex(h, s, l) {
+  /**
+   * @param {number} p
+   * @param {number} q
+   * @param {number} t
+   * @returns {number}
+   */
   const channel = (p, q, t) => {
     let x = t;
     if (x < 0) x += 1;
@@ -95,6 +210,12 @@ function hslToHex(h, s, l) {
 const WARM_HUE = 0.13;
 const COOL_HUE = 0.62;
 
+/**
+ * @param {number} from
+ * @param {number} to
+ * @param {number} amount
+ * @returns {number}
+ */
 function hueTowards(from, to, amount) {
   let delta = to - from;
   if (delta > 0.5) delta -= 1;
@@ -102,10 +223,16 @@ function hueTowards(from, to, amount) {
   return (((from + delta * amount) % 1) + 1) % 1;
 }
 
+/**
+ * @param {string} base
+ * @param {RampOptions} options
+ * @returns {Record<string, string>}
+ */
 function buildRamp(base, { lSteps, warm = 0, cool = 0, satScale = 1 } = {}) {
   const [h, s, l] = rgbToHsl(...hexToRgb(base));
+  /** @type {Record<string, string>} */
   const ramp = {};
-  lSteps.forEach((delta, index) => {
+  /** @type {number[]} */ (lSteps).forEach((delta, index) => {
     const hue =
       index < 2
         ? hueTowards(h, WARM_HUE, warm * ((2 - index) / 2))
@@ -122,15 +249,20 @@ function buildRamp(base, { lSteps, warm = 0, cool = 0, satScale = 1 } = {}) {
 }
 
 /** Replace every material family's derived ramp with an explicit one. */
+/**
+ * @param {Recipe} recipe
+ * @param {RampOptions} options
+ */
 function explicitRamps(recipe, options) {
   for (const family of ['body', 'lid', 'bands', 'lock']) {
-    const base = recipe.palette[family].derive.base;
+    const base = /** @type {{ base: string }} */ (recipe.palette[family].derive).base;
     recipe.palette[family] = { ramp: buildRamp(base, options) };
   }
 }
 
 /* ------------------------------------------------------------ tone painting */
 
+/** @type {Record<string, number[]>} */
 const HAND = {
   body: [0.55, 0.45, 0, 3],
   lid: [0.7, 0.3, 0, 2.6],
@@ -138,6 +270,9 @@ const HAND = {
   lock: [0.8, 0.2, 0, 3],
 };
 
+/**
+ * @param {Recipe} recipe
+ */
 function shadeDirectional(recipe) {
   for (const op of blits(recipe)) {
     const [wx, wy, start, end] = HAND[op.part];
@@ -156,6 +291,7 @@ function shadeDirectional(recipe) {
 
 /* --------------------------------------------------------------- candidates */
 
+/** @type {Candidate[]} */
 const CANDIDATES = [
   {
     criterion: 'lighting',
@@ -281,12 +417,12 @@ const CANDIDATES = [
     treatment: 'wood and metal desaturated; the lock ramp saturated and widened',
     apply(recipe) {
       for (const family of ['body', 'lid', 'bands']) {
-        const base = recipe.palette[family].derive.base;
+        const base = /** @type {{ base: string }} */ (recipe.palette[family].derive).base;
         recipe.palette[family] = {
           ramp: buildRamp(base, { lSteps: [0.2, 0.1, 0, -0.1, -0.2], satScale: 0.45 }),
         };
       }
-      const lock = recipe.palette.lock.derive.base;
+      const lock = /** @type {{ base: string }} */ (recipe.palette.lock.derive).base;
       recipe.palette.lock = {
         ramp: buildRamp(lock, { lSteps: [0.3, 0.15, 0, -0.14, -0.28], satScale: 1.6, warm: 0.02 }),
       };
@@ -304,6 +440,9 @@ const CANDIDATES = [
   },
 ];
 
+/**
+ * @param {Recipe} recipe
+ */
 function dropOutline(recipe) {
   recipe.layers = recipe.layers.map((layer) => ({
     ...layer,
@@ -313,6 +452,11 @@ function dropOutline(recipe) {
 
 /* ------------------------------------------------------------------- render */
 
+/**
+ * @param {string} command
+ * @param {string[]} args
+ * @returns {import('node:child_process').SpawnSyncReturns<string>}
+ */
 function run(command, args) {
   if (process.platform === 'win32') {
     return spawnSync(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', command, ...args], {
@@ -323,6 +467,10 @@ function run(command, args) {
   return spawnSync(command, args, { encoding: 'utf8' });
 }
 
+/**
+ * @param {string} recipePath
+ * @returns {{ png: string, eight: string, debug: string }}
+ */
 function render(recipePath) {
   const png = recipePath.replace(/\.px\.json$/, '.png');
   const result = run('pnpm', [
@@ -359,6 +507,7 @@ const renderArtifacts = !process.argv.includes('--no-render');
 const base = load();
 mkdirSync(join(OUT), { recursive: true });
 mkdirSync(TRACK, { recursive: true });
+/** @type {CeilingCandidateEntry[]} */
 const registry = [];
 
 for (const candidate of CANDIDATES) {
@@ -371,7 +520,12 @@ for (const candidate of CANDIDATES) {
   writeFileSync(path, body, 'utf8');
   const sha256 = createHash('sha256').update(body).digest('hex');
   // POSIX separators: the registry is committed and read on both CI platforms.
+  /**
+   * @param {string} value
+   * @returns {string}
+   */
   const posix = (value) => value.replaceAll('\\', '/');
+  /** @type {CeilingCandidateEntry} */
   const entry = {
     criterion: candidate.criterion,
     name: candidate.name,
