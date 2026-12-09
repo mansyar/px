@@ -22,7 +22,6 @@
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
 | RM-7 | Personal runbook: daily-loop commands, MCP registration, gotchas | chore | low | — | — | user |
-| RM-8 | Type the calibration scripts (checkJs) and bring scripts/ into pnpm verify | refactor | low | — | 20261210-script-typing-verify | user |
 
 ## Later
 
