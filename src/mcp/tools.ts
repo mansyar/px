@@ -315,7 +315,7 @@ export const TOOL_DEFINITIONS: Tool[] = [
   {
     name: 'px_render',
     description:
-      'Write the 1x PNG and return it, with findings and optional metadata. With export=true on a framed recipe (version 1.4 with frames), also writes a single-row <stem>.sheet.png and an additive <stem>.sheet.meta.json beside the normal PNG; the normal PNG stays frame 0 and is unchanged. With html=true, also writes a self-contained animated HTML preview at <stem>.html carrying every frame in order (a static recipe gets a one-frame player); the normal PNG stays frame 0 and is unchanged. With --onion <index> on a framed recipe, writes a sibling <stem>.onion<index>.png prev/selected/next strip instead; the normal PNG stays frame 0 and is unchanged.',
+      'Write the 1x PNG and return it, with findings and optional metadata. With export=true on a framed recipe (version 1.4 with frames), also writes a single-row <stem>.sheet.png and an additive <stem>.sheet.meta.json beside the normal PNG; the normal PNG stays frame 0 and is unchanged. With html=true, also writes a self-contained animated HTML preview at <stem>.html carrying every frame in order (a static recipe gets a one-frame player); the normal PNG stays frame 0 and is unchanged. With gif=true, also writes an animated GIF at <stem>.gif carrying every frame in order (a static recipe gets a one-frame loop); the normal PNG stays frame 0 and is unchanged. With apng=true, also writes an animated PNG at <stem>.apng carrying every frame in order (a static recipe gets a one-frame loop); the normal PNG stays frame 0 and is unchanged. With --onion <index> on a framed recipe, writes a sibling <stem>.onion<index>.png prev/selected/next strip instead; the normal PNG stays frame 0 and is unchanged.',
     inputSchema: schema(
       {
         file: FILE,
@@ -332,6 +332,18 @@ export const TOOL_DEFINITIONS: Tool[] = [
           default: false,
           description:
             'Also write an animated HTML preview beside the PNG at <stem>.html, playing every frame in order with declared durations (100ms where a frame declares none). A static recipe gets a one-frame player. Cannot combine with blockout, values or onion.',
+        },
+        gif: {
+          type: 'boolean',
+          default: false,
+          description:
+            'Also write an animated GIF beside the PNG at <stem>.gif, playing every frame in order with declared durations (100ms where a frame declares none; sub-10ms delays round to 1cs). A static recipe gets a one-frame loop. Cannot combine with blockout, values or onion.',
+        },
+        apng: {
+          type: 'boolean',
+          default: false,
+          description:
+            'Also write an animated PNG beside the PNG at <stem>.apng, playing every frame in order with declared durations (100ms where a frame declares none; delays are exact milliseconds). A static recipe gets a one-frame loop. Cannot combine with blockout, values or onion.',
         },
         swap: {
           description:
@@ -572,6 +584,8 @@ export function argvFor(tool: string, params: Params): string[] {
       }
       booleanFlag(argv, 'export', params.export);
       booleanFlag(argv, 'html', params.html);
+      booleanFlag(argv, 'gif', params.gif);
+      booleanFlag(argv, 'apng', params.apng);
       repeatedFlag(argv, 'swap', params.swap);
       booleanFlag(argv, 'blockout', params.blockout);
       flag(argv, 'values', str(params.values));

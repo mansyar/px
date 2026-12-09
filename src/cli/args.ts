@@ -62,6 +62,10 @@ export interface ParsedArgs {
   debug: boolean;
   /** Also write the animated HTML preview beside the PNG output. */
   html: boolean;
+  /** Also write the animated GIF beside the PNG output. */
+  gif: boolean;
+  /** Also write the animated APNG beside the PNG output. */
+  apng: boolean;
   strict: boolean;
   metaExport: boolean;
   deriveRamps: boolean;
@@ -134,6 +138,8 @@ export const BOOLEAN_FLAGS: readonly string[] = [
   'color',
   'debug',
   'html',
+  'gif',
+  'apng',
   'strict',
   'export',
   'summary',
@@ -273,6 +279,12 @@ function setBooleanFlag(parsed: ParsedArgs, name: string): void {
     case 'html':
       parsed.html = true;
       return;
+    case 'gif':
+      parsed.gif = true;
+      return;
+    case 'apng':
+      parsed.apng = true;
+      return;
     case 'strict':
       parsed.strict = true;
       return;
@@ -315,6 +327,8 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     help: false,
     debug: false,
     html: false,
+    gif: false,
+    apng: false,
     strict: false,
     metaExport: false,
     deriveRamps: false,
