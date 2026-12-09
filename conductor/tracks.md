@@ -51,5 +51,5 @@
 - [x] **Track: Animation Agent Legibility Verification** — [20261121-animation-agent-legibility](./archive/20261121-animation-agent-legibility/index.md) — chore — high
 - [x] **Track: Lint Severity Tiers** — [20261209-lint-severity-tiers](./archive/20261209-lint-severity-tiers/index.md) — feature — high
 
-- [~] **Track: Quality Gate Hygiene** — [20261209-quality-gate-hygiene](./tracks/20261209-quality-gate-hygiene/index.md) — chore — high
+- [x] **Track: Quality Gate Hygiene** — [20261209-quality-gate-hygiene](./archive/20261209-quality-gate-hygiene/index.md) — chore — high
 
