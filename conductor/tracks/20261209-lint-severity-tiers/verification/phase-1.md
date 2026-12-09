@@ -83,3 +83,27 @@ tier`), so a future accidental re-tier fails the suite.
 - The phase verification contract is `pnpm vitest run test/lint`; the full
   suite, goldens, and CLI/MCP gate behavior are owned by Phases 2–3 and were
   not run or claimed here.
+
+## Primary verification
+
+- Verified by: primary implementer (independent re-run, 2026-12-09T11:53:04Z)
+- Result: **pass**
+- Head verified: `695c7a3f2700997cd2b1769c4901a06ed439a9bb` (implementation `c24b812` + subagent evidence commit)
+
+| Check | Command / method | Exit | Result |
+|---|---|---:|---|
+| Phase guard | `phase_guard.py --track 20261209-lint-severity-tiers --phase 1 --phase-base 721d993… --reported-commits c24b812…` | 0 | `ok: true`, no blockers; changed files within Touches plus one declared deviation; clean tree |
+| Verification (exact) | `pnpm vitest run test/lint` | 0 | 5 files, 66 tests passed |
+| Lint (`verify_phase`) | `pnpm biome check .` | 0 | pass; 1 pre-existing warning in untouched `test/recipe/version-1-2.test.ts` (`noNonNullAssertion`) |
+| Typecheck (`verify_phase`) | `pnpm exec tsc --noEmit` | 0 | clean |
+| Build (`verify_phase`) | `pnpm exec tsc -p tsconfig.build.json` | 0 | clean |
+| AC-1 / FR-1 | `git diff 721d993..c24b812 -- src/lint/` read directly | — | Only the four severity strings changed (`warning` → `error`, rule field + collector in each of `bounds.ts`/`orphan.ts`); codes/coords/messages and `lintBlocks` untouched |
+| FR-2 | Same diff; framework `lintBlocks` tests green in the exact run | — | Blocking semantics unchanged |
+
+Deviation accepted: `test/lint/feedback-cli.test.ts` (outside Touches) — one-line
+stale-assertion update (`warning` → `error` for `OUT_OF_BOUNDS`) directly caused
+by the promotion and required by the phase verification command. Smallest
+necessary change; no other out-of-scope edits.
+
+Phase 1 is verified. Phase 2 (profile strict default + effective-strict
+plumbing) is next.

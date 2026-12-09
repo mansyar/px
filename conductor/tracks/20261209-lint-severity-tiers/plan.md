@@ -14,16 +14,16 @@
 - **Covers:** FR-1, FR-2, AC-1
 - **Touches:** `src/lint/bounds.ts`, `src/lint/orphan.ts`, `test/lint/rules.test.ts`, `test/lint/framework.test.ts`
 - **Verification:** `pnpm vitest run test/lint`
-- **Status:** pending
+- **Status:** verified (c24b812)
 
-- [ ] **P1.T1: Promote OUT_OF_BOUNDS to error** — covers: FR-1
-  - [ ] **P1.T1.1: Change `outOfBoundsRule` severity `warning` → `error` in `src/lint/bounds.ts`**
-  - [ ] **P1.T1.2: Update/add unit assertions on emitted severity and truncation-marker severity**
-- [ ] **P1.T2: Promote ORPHAN_PIXEL to error** — covers: FR-1
-  - [ ] **P1.T2.1: Change `orphanPixelRule` severity `warning` → `error` in `src/lint/orphan.ts`**
-  - [ ] **P1.T2.2: Update/add unit assertions on emitted severity**
-- [ ] **P1.T3: Audit that no other rule tier changed** — covers: FR-1
-  - [ ] **P1.T3.1: Record the before/after severity table for all 11 rules in phase evidence**
+- [x] **P1.T1: Promote OUT_OF_BOUNDS to error** — covers: FR-1 (c24b812)
+  - [x] **P1.T1.1: Change `outOfBoundsRule` severity `warning` → `error` in `src/lint/bounds.ts`** (c24b812)
+  - [x] **P1.T1.2: Update/add unit assertions on emitted severity and truncation-marker severity** (c24b812)
+- [x] **P1.T2: Promote ORPHAN_PIXEL to error** — covers: FR-1 (c24b812)
+  - [x] **P1.T2.1: Change `orphanPixelRule` severity `warning` → `error` in `src/lint/orphan.ts`** (c24b812)
+  - [x] **P1.T2.2: Update/add unit assertions on emitted severity** (c24b812)
+- [x] **P1.T3: Audit that no other rule tier changed** — covers: FR-1 (c24b812)
+  - [x] **P1.T3.1: Record the before/after severity table for all 11 rules in phase evidence** (695c7a3)
 
 ## Phase 2: Profile strict default + effective-strict plumbing
 
