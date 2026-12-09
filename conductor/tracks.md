@@ -56,4 +56,4 @@
 
 - [x] **Track: Recipe Portability** — [20261209-recipe-portability](./archive/20261209-recipe-portability/index.md) — chore — medium
 
-- [~] **Track: GIF/APNG Animated Export** — [20261209-animated-export-encoders](./tracks/20261209-animated-export-encoders/index.md) — feature — high
+- [x] **Track: GIF/APNG Animated Export** — [20261209-animated-export-encoders](./archive/20261209-animated-export-encoders/index.md) — feature — high
