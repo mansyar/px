@@ -29,14 +29,17 @@
 - **Covers:** FR-4, FR-5, AC-4, AC-5
 - **Touches:** `scripts/calls-report.mjs`, `test/art/calls-report.test.ts`, `package.json`
 - **Verification:** `pnpm calls:report`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** f678912
+- **Evidence:** conductor/tracks/20261209-quality-gate-hygiene/verification/phase-2.md
 
-- [ ] **P2.T1: Implement `scripts/calls-report.mjs`** — covers: FR-4, FR-5
-  - [ ] **P2.T1.1: Scan v1/v2/personal transcripts; bucket verbs (authoring/inspection/output); `--asset` filter; `--root` override; unknown verb or malformed/empty transcript exits 1 naming the path/verb; stable sorted output**
-- [ ] **P2.T2: Add npm script** — covers: FR-4
-  - [ ] **P2.T2.1: `"calls:report": "node scripts/calls-report.mjs"` in `package.json`**
-- [ ] **P2.T3: Report tests** — covers: FR-5
-  - [ ] **P2.T3.1: Temp-fixture transcripts (valid + unknown-verb); assert reconciliation, `--asset` filtering, and non-zero exit naming the bad verb**
+- [x] **P2.T1: Implement `scripts/calls-report.mjs`** — covers: FR-4, FR-5
+  - [x] **P2.T1.1: Scan v1/v2/personal transcripts; bucket verbs (authoring/inspection/output); `--asset` filter; `--root` override; unknown verb or malformed/empty transcript exits 1 naming the path/verb; stable sorted output**
+- [x] **P2.T2: Add npm script** — covers: FR-4
+  - [x] **P2.T2.1: `"calls:report": "node scripts/calls-report.mjs"` in `package.json`**
+- [x] **P2.T3: Report tests** — covers: FR-5
+  - [x] **P2.T3.1: Temp-fixture transcripts (valid + unknown-verb); assert reconciliation, `--asset` filtering, and non-zero exit naming the bad verb**
 
 ## Phase 3: First measurement + integrated verification
 - **Goal:** Dated note records the first split; diff scope audited; full verify green.
