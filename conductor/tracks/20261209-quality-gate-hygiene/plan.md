@@ -47,11 +47,14 @@
 - **Covers:** FR-6, FR-7, AC-6, AC-7, AC-8
 - **Touches:** `conductor/tech-stack.md`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 5e4e75c
+- **Evidence:** conductor/tracks/20261209-quality-gate-hygiene/verification/phase-3.md
 
-- [ ] **P3.T1: Record first measurement** — covers: FR-7
-  - [ ] **P3.T1.1: Run `pnpm calls:report`; dated note in `conductor/tech-stack.md` with classification and first totals**
-- [ ] **P3.T2: Audit diff scope** — covers: FR-6
-  - [ ] **P3.T2.1: `git diff` vs base shows only new personal assets/tests, the script, `package.json`, and the note — zero changes to existing art records, scores, or `src/`**
-- [ ] **P3.T3: Full verification** — covers: AC-8
-  - [ ] **P3.T3.1: `pnpm verify` green; evidence recorded**
+- [x] **P3.T1: Record first measurement** — covers: FR-7
+  - [x] **P3.T1.1: Run `pnpm calls:report`; dated note in `conductor/tech-stack.md` with classification and first totals**
+- [x] **P3.T2: Audit diff scope** — covers: FR-6
+  - [x] **P3.T2.1: `git diff` vs base shows only new personal assets/tests, the script, `package.json`, and the note — zero changes to existing art records, scores, or `src/`**
+- [x] **P3.T3: Full verification** — covers: AC-8
+  - [x] **P3.T3.1: `pnpm verify` green; evidence recorded**
