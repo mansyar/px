@@ -56,11 +56,11 @@
 - **Verification:** `pnpm verify` + `pnpm exec vitest run --coverage --project unit --project integration --project smoke --project goldens`
 - **Status:** pending
 
-- [ ] **P3.T1: Audit golden diffs** — covers: FR-6
-  - [ ] **P3.T1.1: For each changed golden, verify codes/coords/messages identical (only severity/order/exit differ); record audit in evidence**
-- [ ] **P3.T2: Re-baseline affected goldens** — covers: FR-6
-  - [ ] **P3.T2.1: Regenerate only audited fixtures; dated note in `conductor/tech-stack.md`**
-- [ ] **P3.T3: Fix E_LINT_GATE remediation text** — covers: FR-8
-  - [ ] **P3.T3.1: Wording covers dropping `--strict` and turning off profile `strict`; update any snapshot assertions**
-- [ ] **P3.T4: Update docs** — covers: FR-7
-  - [ ] **P3.T4.1: Tier table + strict opt-in in `docs/lint-thresholds.md`; style-profile docs in `docs/art-profiles.md`**
+- [x] **P3.T1: Audit golden diffs** — covers: FR-6 (verified dc96b30)
+  - [x] **P3.T1.1: For each changed golden, verify codes/coords/messages identical (only severity/order/exit differ); record audit in evidence** (verified dc96b30)
+- [x] **P3.T2: Re-baseline affected goldens** — covers: FR-6 (verified dc96b30)
+  - [x] **P3.T2.1: Regenerate only audited fixtures; dated note in `conductor/tech-stack.md`** (verified dc96b30 — audit: zero affected fixtures)
+- [x] **P3.T3: Fix E_LINT_GATE remediation text** — covers: FR-8 (verified dc96b30)
+  - [x] **P3.T3.1: Wording covers dropping `--strict` and turning off profile `strict`; update any snapshot assertions** (verified dc96b30)
+- [x] **P3.T4: Update docs** — covers: FR-7 (verified dc96b30)
+  - [x] **P3.T4.1: Tier table + strict opt-in in `docs/lint-thresholds.md`; style-profile docs in `docs/art-profiles.md`** (verified dc96b30)

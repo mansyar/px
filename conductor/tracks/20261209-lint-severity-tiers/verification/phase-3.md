@@ -161,3 +161,28 @@ state edits; no push, no PR.
 - The pre-existing Biome warning in `test/recipe/version-1-2.test.ts:50`
   (`noNonNullAssertion`) is untouched and unrelated; `pnpm verify` still
   exits 0 with it, as in Phases 1–2.
+
+## Primary verification
+
+- Verified by: primary implementer (independent re-run, 2026-12-09T12:10:50Z)
+- Result: **pass**
+- Head verified: `77fe805abb39eba45f5d5ce7bfa6ebe95ca75872` (implementation `dc96b30` + subagent evidence commit)
+
+| Check | Command / method | Exit | Result |
+|---|---|---:|---|
+| Phase guard | `phase_guard.py --track 20261209-lint-severity-tiers --phase 3 --phase-base a207c366… --reported-commits dc96b30…,77fe805…` | 0* | Clean tree; all commits reported; changed files within Touches plus 4 declared deviations. *Guard `ok:false` solely for `conductor/tech-stack.md` in its state-file list — adjudicated below, not ignored |
+| Verification (exact) | `pnpm verify` | 0 | tsc clean; biome 229 files (1 pre-existing warning, untouched file); vitest 123 files / 1129 tests passed; build clean |
+| Verification (exact) | `pnpm exec vitest run --coverage --project unit --project integration --project smoke --project goldens` | 0 | 120 files / 1097 tests; overall 94.91/85.88/98.3/94.71; `src/lint/` 97.44/88.91/95.65/97.28; `src/core/` 93.3/82.69/97.63/93.16 — all above the 80% gate (figures match the subagent's) |
+| AC-5 / FR-6 | `git diff 9591e76b… -- test/goldens` | — | Empty: zero goldens changed; audit reasoning (no promoted-code findings in fixtures; bytes severity-independent) independently sound |
+| AC-6 / FR-7 | Docs diff read directly | — | Tier table, blocking semantics, strict opt-in in `docs/lint-thresholds.md`; `strict` key section in `docs/art-profiles.md`; dated note in `conductor/tech-stack.md` |
+| AC-8 / FR-8 | `git diff a207c366…dc96b30 -- src/` read directly | — | `E_LINT_GATE` hint covers all three remedies; gate message neutralized (message-only); MCP description corrected (description-only); no behavior change |
+
+Guard adjudication: the sole blocker is `conductor/tech-stack.md` appearing in
+the guard's forbidden-state list. The plan lists `conductor/tech-stack.md` in
+Phase 3 Touches and P3.T2.1 requires the dated note there; the diff is exactly
+that note (+2 lines, read directly). Planned, inspected, and minimal — not an
+accidental state edit. No `plan.md`/`metadata.json`/`tracks.md` changes by the
+subagent.
+
+Phase 3 is verified. All three phases complete; integrated verification and
+review follow.
