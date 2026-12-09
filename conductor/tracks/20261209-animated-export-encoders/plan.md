@@ -21,22 +21,22 @@ structural validation, no timestamps/randomness).
 
 **Verification:** `pnpm vitest run test/render/gif.test.ts test/render/apng.test.ts`
 
-**Status:** pending
+**Status:** verified
 
-- [ ] P1.T1 GIF encoder core — Covers FR-4 (GIF), FR-5 (GIF), FR-8, FR-9
-  - [ ] P1.T1.1 Frame input shape: slot indices + dimensions + optional duration per frame (mirrors `PreviewFrame`); durations resolved declared-or-100, frame 0 = 100
-  - [ ] P1.T1.2 Palette assembly via `SlotTable` (shared recipe palette — verify the color accessor; fallback union in order of first appearance; hard cap 256 including the reserved transparency index, else `E_BAD_PARAM`)
-  - [ ] P1.T1.3 GIF89a assembly: header/LSD/GCT, NETSCAPE loop-0 extension, per-frame GCE (delay = round(ms/10) centiseconds, min 1cs; transparent index) + image descriptor + LZW (minimum code size from palette bits)
-  - [ ] P1.T1.4 Pad undersized frames transparently to max canvas inside the builder (sheet precedent)
-- [ ] P1.T2 APNG builder core — Covers FR-4 (APNG), FR-5 (APNG), FR-8, FR-9
-  - [ ] P1.T2.1 Assemble from `encodePng` frame bytes: signature, `IHDR` + `acTL` (`num_frames`, `num_plays` 0), frame 0 `fcTL` (delay_num = ms, delay_den = 1000) + its `IDAT` chunks as-is
-  - [ ] P1.T2.2 Subsequent frames: `fcTL` + `fdAT` with correct sequence numbers, reusing exported `encodeChunk`/`crc32` from `src/render/png.ts`
-  - [ ] P1.T2.3 Shared duration resolution with GIF (declared-or-100); uniform-dimension assertion (padding happens in the write layer, P2)
-- [ ] P1.T3 Encoder unit tests — Covers AC-1, AC-2, AC-5, AC-6, AC-9 (builder level)
-  - [ ] P1.T3.1 GIF structural parse: signature, frame count, delays (declared, default-100, sub-10ms clamp), loop extension, transparency index
-  - [ ] P1.T3.2 GIF golden byte-identical fixture; >256-color `E_BAD_PARAM` case
-  - [ ] P1.T3.3 APNG structural parse: `acTL`/`fcTL`/`fdAT` order and sequence numbers, exact-ms delays, `num_plays` 0; frame 0 `decodePng` roundtrip
-  - [ ] P1.T3.4 APNG golden byte-identical fixture
+- [x] P1.T1 GIF encoder core — Covers FR-4 (GIF), FR-5 (GIF), FR-8, FR-9
+  - [x] P1.T1.1 Frame input shape: slot indices + dimensions + optional duration per frame (mirrors `PreviewFrame`); durations resolved declared-or-100, frame 0 = 100
+  - [x] P1.T1.2 Palette assembly via `SlotTable` (shared recipe palette — verify the color accessor; fallback union in order of first appearance; hard cap 256 including the reserved transparency index, else `E_BAD_PARAM`)
+  - [x] P1.T1.3 GIF89a assembly: header/LSD/GCT, NETSCAPE loop-0 extension, per-frame GCE (delay = round(ms/10) centiseconds, min 1cs; transparent index) + image descriptor + LZW (minimum code size from palette bits)
+  - [x] P1.T1.4 Pad undersized frames transparently to max canvas inside the builder (sheet precedent)
+- [x] P1.T2 APNG builder core — Covers FR-4 (APNG), FR-5 (APNG), FR-8, FR-9
+  - [x] P1.T2.1 Assemble from `encodePng` frame bytes: signature, `IHDR` + `acTL` (`num_frames`, `num_plays` 0), frame 0 `fcTL` (delay_num = ms, delay_den = 1000) + its `IDAT` chunks as-is
+  - [x] P1.T2.2 Subsequent frames: `fcTL` + `fdAT` with correct sequence numbers, reusing exported `encodeChunk`/`crc32` from `src/render/png.ts`
+  - [x] P1.T2.3 Shared duration resolution with GIF (declared-or-100); uniform-dimension assertion (padding happens in the write layer, P2)
+- [x] P1.T3 Encoder unit tests — Covers AC-1, AC-2, AC-5, AC-6, AC-9 (builder level)
+  - [x] P1.T3.1 GIF structural parse: signature, frame count, delays (declared, default-100, sub-10ms clamp), loop extension, transparency index
+  - [x] P1.T3.2 GIF golden byte-identical fixture; >256-color `E_BAD_PARAM` case
+  - [x] P1.T3.3 APNG structural parse: `acTL`/`fcTL`/`fdAT` order and sequence numbers, exact-ms delays, `num_plays` 0; frame 0 `decodePng` roundtrip
+  - [x] P1.T3.4 APNG golden byte-identical fixture
 
 ## Phase 2: CLI + MCP Plumbing
 

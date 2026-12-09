@@ -13,6 +13,7 @@
 | Command | Exit code | Result |
 | --- | --- | --- |
 | `pnpm vitest run test/render/gif.test.ts test/render/apng.test.ts` | 0 | 2 test files passed, 28 tests passed |
+| Primary (orchestrator) independent rerun of the same command | 0 | 28 passed; spot-checked `gif.ts` LZW decoder-width simulation and `apng.ts` fcTL sequence/delay layout; task commits squashed into one phase commit `5902bbf` |
 
 ## Acceptance criteria
 
