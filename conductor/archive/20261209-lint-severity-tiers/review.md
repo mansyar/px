@@ -37,3 +37,18 @@
   re-review round required per workflow. `review_rounds: 1`.
 
 No GitHub issues filed: both findings were fixed in-track; nothing deferred.
+
+## Postscript — tower re-verification discrepancy & merge integration (2026-12-09)
+
+- Tower re-ran `pnpm verify`: first run failed 1 test (1129 passed), second
+  clean. Reproduced under external CPU load: `test/benchmarks/performance.test.ts`
+  "2000 ops with parts, a full light pass and harmonize" fails intermittently
+  (3/6 runs; median 547.6–575.3 ms vs 500 ms median-of-five budget; idle medians
+  pass). Root cause: wall-clock budgets measured shared-machine load, not an
+  engine regression. Fixed in `af4d6a2` (fastest-of-7 < 1.5× budget, median <
+  2× budget; 6/6 under the same load, idle green). This also explains Phase 2's
+  one unreproduced full-run failure.
+- `origin/main` @ `e9b210a` integrated by merge (`0712c4f`); sole conflict
+  `conductor/tech-stack.md` resolved keeping both 2026-12-09 dated notes.
+- Final merged tree: `pnpm verify` exit 0 (125 files / 1145 tests); scoped
+  coverage exit 0 (`src/lint/` 97.44% statements, `src/core/` 93.3%, gate 80%).

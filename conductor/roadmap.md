@@ -16,7 +16,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-1 | Split lint findings into correctness errors vs craft warnings; strict gate opt-in per profile | feature | high | — | 20261209-lint-severity-tiers | user |
 | RM-2 | Animated preview surface: HTML player honoring timeline/duration | feature | high | — | — | user |
 
 ## Next
