@@ -28,13 +28,16 @@
 - **Covers:** FR-3, FR-4, AC-4, AC-5
 - **Touches:** `.conductor/evidence/godot-hardening/**`, `conductor/tracks/20261210-godot-export-hardening/verification/godot-hardening.md`
 - **Verification:** second-version headless run exits 0 with `GODOT_VALIDATION=PASS` (or the limitation + failure evidence is recorded); hash table complete in the record
-- **Status:** pending
+- **Status:** verified
+- **Result:** Godot 4.5.2-stable downloaded from the official godotengine GitHub release (zip sha256 matches the API digest); all three assets PASS 20/20 on a fresh scratch import; PNG/meta hashes byte-identical pre/post import on both versions; `scores.json` hash unchanged across the track.
+- **Checkpoint:** phase-2 @ `86d568d9ad766822eabda372326eba793743ddba` (2026-12-10)
+- **Evidence:** `verification/godot-hardening.md` §Phase 2; scratch outputs under `.conductor/evidence/godot-hardening/`
 
-- [ ] **P2.T1: Download second Godot version** — covers: FR-3
-  - [ ] **P2.T1.1:** Download the latest official Godot 4.4.x/4.5.x stable zip from godotengine.org into `.conductor/evidence/godot-hardening/`; record version string, URL, and zip + exe sha256; on failure record the limitation and stop this phase's cells
-- [ ] **P2.T2: Second-version matrix + invariance** — covers: FR-3, FR-4
-  - [ ] **P2.T2.1:** Run the validator against all three assets on the downloaded binary (fresh scratch import)
-  - [ ] **P2.T2.2:** Complete the hash-invariance table: PNG + meta sha256 pre/post import for every cell (both versions), plus `test/art/scores.json` hash pre/post track equality
+- [x] **P2.T1: Download second Godot version** — covers: FR-3
+  - [x] **P2.T1.1:** Download the latest official Godot 4.4.x/4.5.x stable zip from godotengine.org into `.conductor/evidence/godot-hardening/`; record version string, URL, and zip + exe sha256; on failure record the limitation and stop this phase's cells
+- [x] **P2.T2: Second-version matrix + invariance** — covers: FR-3, FR-4
+  - [x] **P2.T2.1:** Run the validator against all three assets on the downloaded binary (fresh scratch import)
+  - [x] **P2.T2.2:** Complete the hash-invariance table: PNG + meta sha256 pre/post import for every cell (both versions), plus `test/art/scores.json` hash pre/post track equality
 
 ## Phase 3: Record, checklist, audit
 
