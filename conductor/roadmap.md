@@ -21,7 +21,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-6 | Godot export hardening: empty-trim assets, GUI import, second Godot version validation | chore | medium | — | — | user |
+| RM-6 | Godot export hardening: empty-trim assets, GUI import, second Godot version validation | chore | medium | — | 20261210-godot-export-hardening | user |
 | RM-7 | Personal runbook: daily-loop commands, MCP registration, gotchas | chore | low | — | — | user |
 | RM-8 | Type the calibration scripts (checkJs) and bring scripts/ into pnpm verify | refactor | low | — | — | user |
 
