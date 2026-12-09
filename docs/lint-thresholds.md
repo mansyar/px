@@ -304,11 +304,15 @@ per-call setting can force strict **on** but never **off**:
 - **CLI:** `--strict` on `render`/`validate`.
 - **Style default:** `"strict": true` in `px.style.json` beside the recipe, or
   in the recipe's resolved design style when it declares one (see
-  `docs/art-profiles.md`). Absent file or absent key contributes `false`.
+  `docs/art-profiles.md` — an `@project` recipe created at init carries the
+  frozen `design.style_snapshot`, whose `strict` wins over the adjacent file).
+  Absent file or absent key contributes `false`.
 - **MCP:** the `strict` parameter on the gated tools forwards to the same CLI
   gate; omitting it falls back to the style default.
 
 Dropping `--strict` therefore unblocks warnings only when the style profile
 does not also enable `strict`; turning `strict` off in `px.style.json` (and
-not passing the flag) unblocks them too. Error findings block either way —
+not passing the flag) unblocks them too — for an embedded recipe, in its
+`design.style_snapshot`, since that snapshot is frozen at init and the
+adjacent file is not consulted. Error findings block either way —
 the `E_LINT_GATE` hint says exactly this.

@@ -162,6 +162,55 @@ wrong number in one row, and the two look identical from the outside.
 Never silence a finding by loosening `small`: that row is the compatibility
 contract, and the benchmarks fail loudly when it moves.
 
+## Design style resolution: the embedded snapshot
+
+A recipe whose design declares `"style": "@project"` inherits the whole
+`px.style.json` beside it — allowed ramps, edge vocabulary, `default_light`,
+`min_contrast`, `value_rules`, and the optional `strict` key below. Resolving
+that inheritance is the only place a style file is read, and the CLI and the MCP
+server resolve it identically.
+
+Since 2026-12-10 (track `20261209-recipe-portability`) a new `@project` recipe
+also carries its style with it. At init — CLI `init`, and MCP `px_init`, which
+delegates to it — the then-resolved style is captured into
+`design.style_snapshot`, re-serialized from the parsed style (not a raw byte copy
+of the file) and emitted through the canonical recipe serializer, so source-file
+key order and formatting cannot leak into recipe bytes. A lone `.px.json` then
+renders identically after being moved to any directory.
+
+Resolution precedence is fixed, on both surfaces:
+
+1. **Explicit style path wins.** A `design.style` naming a file (anything other
+   than `"@project"`) resolves to that file, relative to the recipe's base
+   directory, and any embedded snapshot is ignored entirely — not even parsed.
+2. **Embedded snapshot.** An `@project` design carrying `design.style_snapshot`
+   parses the snapshot, and never reads an adjacent file.
+3. **Adjacent `@project` file.** An `@project` design without a snapshot reads
+   the `px.style.json` beside the recipe, exactly as before this track.
+
+The consequences are deliberate:
+
+- **Frozen at init.** The snapshot is a copy of the style as it stood when the
+  recipe was created. Later edits to an adjacent `px.style.json` do not affect
+  an embedded recipe (precedence rule 2 beats rule 3), and nothing rewrites an
+  existing embed — embedding happens only at init, never on render or any other
+  input mutation. To rebase a recipe onto a changed style, remove or replace
+  its `style_snapshot` (hand-removing it resumes adjacent-file resolution) or
+  create a new recipe.
+- **Malformed snapshots fail loudly.** The snapshot is validated by the same
+  closed-key reader as a style file. An unknown key, a wrong-typed value, or a
+  missing required key raises a `PxError` naming `design.style_snapshot`, and
+  resolution never falls back to an adjacent `px.style.json` — not even a valid
+  one. The one case a malformed snapshot is not read is precedence rule 1: an
+  explicit style path ignores it.
+- **Explicit-path recipes are not embedded.** Init with an explicit style path
+  writes no snapshot; the recipe keeps resolving to that file, and behaves
+  exactly as it did before. With no style file resolving at all, nothing is
+  embedded and the existing `E_STYLE_MISSING` init error is unchanged.
+- **Unembedded recipes are unchanged.** A recipe without a snapshot resolves
+  through rule 3 (or its explicit path) byte-for-byte as before; existing
+  fixtures and goldens are unaffected.
+
 ## The `strict` style key
 
 `px.style.json` accepts an optional boolean `strict` key (2026-12-09). It is
@@ -177,12 +226,16 @@ findings fail `render`/`validate` exactly as if `--strict` had been passed
 - **Resolution:** a recipe whose design already resolved a style returns that
   style's `strict` (the design style wins). Otherwise the `px.style.json` in
   the recipe's own directory is read. The CLI and the MCP server resolve the
-  same file.
+  same file. For an `@project` recipe created at init, the resolved style is
+  its embedded `design.style_snapshot`, so the snapshot's `strict` (frozen at
+  init) is the default — later edits to the adjacent file do not change it.
 - **One-way per call:** effective strict is the per-call `--strict` / MCP
   `strict` parameter OR this style default. A call can force strict on; no
   flag or parameter forces it off, so turning warnings back into reports
   means setting `"strict": false` (or removing the key) in the style file and
-  omitting the per-call flag. `error`-tier findings (`OUT_OF_BOUNDS`,
+  omitting the per-call flag — for an embedded recipe, in its
+  `design.style_snapshot` instead, since the adjacent file is not consulted.
+  `error`-tier findings (`OUT_OF_BOUNDS`,
   `ORPHAN_PIXEL`) block regardless of this key.
 
 ## Determinism and cost
