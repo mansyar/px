@@ -16,7 +16,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-2 | Animated preview surface: HTML player honoring timeline/duration | feature | high | — | — | user |
+| RM-2 | Animated preview surface: HTML player honoring timeline/duration | feature | high | — | 20261209-animated-html-preview | user |
 
 ## Next
 
