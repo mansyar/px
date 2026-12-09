@@ -113,6 +113,9 @@ pnpm biome check --write .
 # Typecheck
 pnpm exec tsc --noEmit
 
+# Typecheck scripts (checkJs at strict parity; chained into verify)
+pnpm typecheck:scripts
+
 # Build
 pnpm exec tsc -p tsconfig.build.json
 ```
@@ -123,7 +126,7 @@ pnpm exec tsc -p tsconfig.build.json
 pnpm verify
 ```
 
-`pnpm verify` chains `typecheck → lint → test → build`. It is the single command a phase must pass.
+`pnpm verify` chains `typecheck → typecheck:scripts → lint → test → build`. It is the single command a phase must pass. (`typecheck:scripts` typechecks `scripts/**/*.mjs` only — no script is executed by `verify`.)
 
 ## Phase & Task Workflow
 
