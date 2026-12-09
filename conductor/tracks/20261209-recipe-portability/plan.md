@@ -9,20 +9,20 @@ Track: `20261209-recipe-portability` · Branch: `chore/20261209-recipe-portabili
 - **Covers:** FR-2, FR-3, FR-4 (core), FR-5; AC-2, AC-3
 - **Touches:** `src/core/design.ts`, `src/core/recipe/types.ts`, `src/core/recipe/normalize.ts`, `src/core/recipe/serialize.ts`, `test/design/style.test.ts`
 - **Verification:** `pnpm vitest run test/design/style.test.ts`
-- **Status:** pending
+- **Status:** complete
 
-- [ ] **P1.T1: Embed snapshot field in recipe shape** — covers: FR-1 (shape prerequisite), FR-4
-  - [ ] **P1.T1.1: Add `style_snapshot` to `DESIGN_FIELDS` and the `Design` type** — raw style-file JSON object, sibling to `style`
-  - [ ] **P1.T1.2: Normalizer accepts the field** — record shape-checked only; style validation happens at resolve (FR-3)
-  - [ ] **P1.T1.3: Canonical serializer emits the snapshot deterministically** when present, existing key-order conventions
-- [ ] **P1.T2: Precedence in `resolveDesign`** — covers: FR-2, FR-3
-  - [ ] **P1.T2.1: Explicit style path reference wins** — file read unchanged, snapshot ignored
-  - [ ] **P1.T2.2: `@project` with snapshot parses the snapshot** via `parseProjectStyle`; malformed snapshot raises `PxError` naming the recipe and `style_snapshot`, never falls back to a file
-  - [ ] **P1.T2.3: `@project` without snapshot reads adjacent `px.style.json`** (unchanged); `ResolvedDesign.stylePath` reports the embedded origin
-- [ ] **P1.T3: Strict-default flow + unit tests** — covers: FR-5 (resolution half), AC-3
-  - [ ] **P1.T3.1: Embedded `strict: true` gates with no adjacent file** (`resolveStyleStrictDefault` already prefers the resolved style)
-  - [ ] **P1.T3.2: Malformed snapshot tests** — unknown key and wrong-typed value both error
-  - [ ] **P1.T3.3: Precedence unit tests** — explicit > snapshot > adjacent, in `test/design/style.test.ts`
+- [x] **P1.T1: Embed snapshot field in recipe shape** — covers: FR-1 (shape prerequisite), FR-4
+  - [x] **P1.T1.1: Add `style_snapshot` to `DESIGN_FIELDS` and the `Design` type** — raw style-file JSON object, sibling to `style`
+  - [x] **P1.T1.2: Normalizer accepts the field** — record shape-checked only; style validation happens at resolve (FR-3)
+  - [x] **P1.T1.3: Canonical serializer emits the snapshot deterministically** when present, existing key-order conventions
+- [x] **P1.T2: Precedence in `resolveDesign`** — covers: FR-2, FR-3
+  - [x] **P1.T2.1: Explicit style path reference wins** — file read unchanged, snapshot ignored
+  - [x] **P1.T2.2: `@project` with snapshot parses the snapshot** via `parseProjectStyle`; malformed snapshot raises `PxError` naming the recipe and `style_snapshot`, never falls back to a file
+  - [x] **P1.T2.3: `@project` without snapshot reads adjacent `px.style.json`** (unchanged); `ResolvedDesign.stylePath` reports the embedded origin
+- [x] **P1.T3: Strict-default flow + unit tests** — covers: FR-5 (resolution half), AC-3
+  - [x] **P1.T3.1: Embedded `strict: true` gates with no adjacent file** (`resolveStyleStrictDefault` already prefers the resolved style)
+  - [x] **P1.T3.2: Malformed snapshot tests** — unknown key and wrong-typed value both error
+  - [x] **P1.T3.3: Precedence unit tests** — explicit > snapshot > adjacent, in `test/design/style.test.ts`
 
 ## Phase 2: Init Embedding + Moved-Recipe Proof
 
