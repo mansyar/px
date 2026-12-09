@@ -9,15 +9,15 @@
 - **Covers:** FR-1, FR-2 (part), FR-4
 - **Touches:** `tsconfig.scripts.json`, `package.json`, `scripts/rubric-report.mjs`, `scripts/calls-report.mjs`, `scripts/upscale.mjs`
 - **Verification:** `pnpm typecheck:scripts` exits 0; leaf smoke outputs hash-identical to the P1.T1 baselines
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Pre-change smoke baselines** — covers: FR-4
-  - [ ] **P1.T1.1:** Before editing anything, capture baseline outputs/hashes: `node scripts/rubric-report.mjs`, `node scripts/calls-report.mjs`, and `upscale.mjs` applied to an existing fixture PNG; save hashes under `.conductor/evidence/script-typing/`; record the `test/art/scores.json` sha256
-- [ ] **P1.T2: Scripts tsconfig + check script** — covers: FR-1
-  - [ ] **P1.T2.1:** Create `tsconfig.scripts.json` (`checkJs`, strict parity with `tsconfig.json`, `noEmit`, Node types) including initially `scripts/rubric-report.mjs`, `scripts/calls-report.mjs`, `scripts/upscale.mjs`
-  - [ ] **P1.T2.2:** Add `"typecheck:scripts": "tsc -p tsconfig.scripts.json"` to `package.json` (not yet chained into `verify`)
-- [ ] **P1.T3: Type the leaf scripts** — covers: FR-2
-  - [ ] **P1.T3.1:** JSDoc-type `scripts/rubric-report.mjs`, `scripts/calls-report.mjs`, and `scripts/upscale.mjs` until `pnpm typecheck:scripts` is green; re-run the P1.T1 smoke commands and confirm byte-identical output
+- [x] **P1.T1: Pre-change smoke baselines** — covers: FR-4
+  - [x] **P1.T1.1:** Before editing anything, capture baseline outputs/hashes: `node scripts/rubric-report.mjs`, `node scripts/calls-report.mjs`, and `upscale.mjs` applied to an existing fixture PNG; save hashes under `.conductor/evidence/script-typing/`; record the `test/art/scores.json` sha256
+- [x] **P1.T2: Scripts tsconfig + check script** — covers: FR-1
+  - [x] **P1.T2.1:** Create `tsconfig.scripts.json` (`checkJs`, strict parity with `tsconfig.json`, `noEmit`, Node types) including initially `scripts/rubric-report.mjs`, `scripts/calls-report.mjs`, `scripts/upscale.mjs`
+  - [x] **P1.T2.2:** Add `"typecheck:scripts": "tsc -p tsconfig.scripts.json"` to `package.json` (not yet chained into `verify`)
+- [x] **P1.T3: Type the leaf scripts** — covers: FR-2
+  - [x] **P1.T3.1:** JSDoc-type `scripts/rubric-report.mjs`, `scripts/calls-report.mjs`, and `scripts/upscale.mjs` until `pnpm typecheck:scripts` is green; re-run the P1.T1 smoke commands and confirm byte-identical output
 
 ## Phase 2: Scorer + calibrate core
 

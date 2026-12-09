@@ -69,3 +69,13 @@ None. All edits stayed within Touches (`tsconfig.scripts.json`, `package.json`, 
 - `tsconfig.scripts.json` mirrors `tsconfig.json` strictness (`strict`, `checkJs`, `noImplicitOverride`, `noFallthroughCasesInSwitch`, `noUnusedLocals`, `noUnusedParameters`, `skipLibCheck`, `forceConsistentCasingInFileNames`) with `noEmit`, `types: ["node"]`, ES2024 target/lib, `nodenext` module/resolution. `include` lists only the 3 leaf files; later phases expand it to all 8 scripts.
 - `package.json` gains `"typecheck:scripts": "tsc -p tsconfig.scripts.json --noEmit"`; the `verify` script is untouched in this phase (Phase 3 chains `typecheck:scripts` in), so no script execution — credentialed or otherwise — entered `pnpm verify`.
 - Biome check on the new `tsconfig.scripts.json`/`package.json` also passes (the `include` array is on one line to match the repo's existing tsconfig formatting).
+
+## Primary verification
+
+- Date: 2026-12-10 (~09:18–09:21 +11:00, primary-agent independent re-runs)
+- Phase base: `c4fd9149079f0f6895b74b19ea3736480b0f5a71`; subagent head `c6b2706` squashed (guard `can_squash: true`) into phase commit `6804cc607e5a74eb9b1dd8ebf9ed8aa6930d1f96`.
+- Guard: `phase_guard.py --track 20261210-script-typing-verify --phase 1 --phase-base c4fd914... --reported-commits 394313c,9897862,c6b2706` → `ok: true`, clean tree, no state/secret violations; changed files confined to Phase 1 Touches + this evidence file.
+- Independent re-runs by primary: `pnpm typecheck:scripts` exit 0; fresh smoke runs (raw stdout capture to `.conductor/evidence/script-typing/primary-phase1-check/`) hash-identical to baseline — rubric-report `C07D4198...`, calls-report `FAE2C2E5...`, upscale `flame.8x.png` `06AB142C...`; `test/art/scores.json` sha256 `E5CCE080...` unchanged.
+- Comment-only audit: primary diff filter found no non-comment changed lines in `scripts/` (JSDoc insertions only; 5 one-line JSDoc headers replaced).
+- `pnpm verify` exit 0 (main typecheck, biome with 1 pre-existing warning in untouched `test/recipe/version-1-2.test.ts`, 131 test files / 1234 tests passed, build).
+- Verdict: **verified**. Recorded in the Phase 1 checkpoint conductor-state commit.
