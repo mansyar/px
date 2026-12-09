@@ -66,6 +66,10 @@ pr:
   watch_ci: false
   watch_timeout_minutes: 15
   merge_method: "merge"
+tower:
+  enabled: true
+  max_parallel: 3
+  report_mode: "queue"
 ```
 
 > **Changed 2026-11-13: merge commits, not squash, for the PR.** Squashing the PR collapsed
