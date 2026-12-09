@@ -146,3 +146,13 @@ None. All changes stayed inside the brief's Touches (`scripts/calibrate/{ceiling
 - `.conductor/evidence/script-typing/phase3-baseline/` — `manifest.txt` (P3.T0 no-safe-invocation analysis with code refs), `listFilesOnly.txt` (8-file program listing)
 - `.conductor/evidence/script-typing/phase3-post/` — post-edit leaf smoke outputs (`rubric-report.stdout.txt`, `calls-report.stdout.txt`, `flame.8x.png`)
 - This report: `conductor/tracks/20261210-script-typing-verify/verification/phase-3.md`
+
+## Primary verification
+
+- Date: 2026-12-10 (~09:44–09:48 +11:00, primary-agent independent verification)
+- Phase base: `bdafac4d790e6cc46c35c250c45b392fda6f4fed`; subagent head `5fc22cf` squashed (guard `can_squash: true`) into phase commit `175318a807a45bc6bbc212d604a563f88ef32c3a`.
+- Guard: `ok: false` solely on `conductor/tech-stack.md` flagged as a forbidden state file. That file is an explicit Phase 3 Touch (plan P3.T3.1 / FR-7 dated note), so this is a guard false positive on planned scope; no other violations, clean tree.
+- Diff audits (primary): `package.json` differs by exactly the `verify` line; `tsconfig.scripts.json` by `include` → `["scripts/**/*.mjs"]` only; subtool `git diff -w` audit (39 non-comment lines) shows only JSDoc cast wrappers/re-wraps around identical expressions — the two line-start cast cases my filter excluded were confirmed present (`variants.mjs:277` assignment, `ceiling.mjs:235` forEach). No extracted locals; `biome --write` not used.
+- Independent re-runs by primary: `pnpm typecheck:scripts` exit 0; own `--listFilesOnly` count = **8** script files; own suppression grep — 7 `@ts-expect-error` (each with inline one-line justification), 0 `@ts-nocheck`/`@ts-ignore`, 0 blanket-`any` patterns; leaf smoke re-run hashes identical to Phase 1 baselines (`C07D4198...`, `FAE2C2E5...`, `06AB142C...`); `test/art/scores.json` sha256 `E5CCE080...` unchanged; `pnpm vitest run test/brief/no-network.test.ts` 4 tests passed; `pnpm verify` exit 0 with `typecheck:scripts` chained (131 files / 1234 tests; 1 pre-existing biome warning in untouched test file).
+- Subtool execution: primary concurs none was run; the no-safe-invocation analysis (ceiling/variants always write; views has no argv parsing and spawns immediately) is sound on code reading. Behavior evidence for subtools = annotation-only diff + parse/typecheck.
+- Verdict: **verified**. All 3 phases complete; recorded in the Phase 3 checkpoint conductor-state commit, followed by doc sync and the mandatory review.

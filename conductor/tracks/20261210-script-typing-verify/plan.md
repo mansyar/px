@@ -41,13 +41,13 @@
 - **Covers:** FR-2 (rest), FR-3, FR-4, FR-5, FR-7, NFR-1, NFR-2, NFR-3, AC-1–AC-6
 - **Touches:** `scripts/calibrate/ceiling.mjs`, `scripts/calibrate/variants.mjs`, `scripts/calibrate/views.mjs`, `tsconfig.scripts.json`, `package.json`, `conductor/tech-stack.md`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P3.T1: Type the calibrate subtools** — covers: FR-2
-  - [ ] **P3.T1.1:** JSDoc-type `scripts/calibrate/ceiling.mjs`, `variants.mjs`, and `views.mjs`; expand `tsconfig.scripts.json` include to all `scripts/**/*.mjs` (8/8 files)
-- [ ] **P3.T2: Chain into verify + audits** — covers: FR-3, FR-5, FR-6
-  - [ ] **P3.T2.1:** Chain `pnpm typecheck:scripts` into the `verify` script in `package.json`; suppression audit (`grep -rn "@ts-nocheck" scripts/` = 0; every `@ts-expect-error` one-line justified and counted in the verification record)
-  - [ ] **P3.T2.2:** Re-run all offline smoke commands (byte-identical to P1.T1 baselines); confirm `test/art/scores.json` sha256 unchanged and `test/brief/no-network.test.ts` green
-- [ ] **P3.T3: Dated note + diff audit + full gate** — covers: FR-7, NFR-1, NFR-3
-  - [ ] **P3.T3.1:** Add the dated (2026-12-10) tech-stack note closing the checkJs debt (strict-parity bar, suppression count); `git diff --stat abdd14c754616d9fa4c2b0f8dc7bde328101d80c` confined to allowed files
-  - [ ] **P3.T3.2:** Run `pnpm verify` green (now including script typecheck, still network-free)
+- [x] **P3.T1: Type the calibrate subtools** — covers: FR-2
+  - [x] **P3.T1.1:** JSDoc-type `scripts/calibrate/ceiling.mjs`, `variants.mjs`, and `views.mjs`; expand `tsconfig.scripts.json` include to all `scripts/**/*.mjs` (8/8 files)
+- [x] **P3.T2: Chain into verify + audits** — covers: FR-3, FR-5, FR-6
+  - [x] **P3.T2.1:** Chain `pnpm typecheck:scripts` into the `verify` script in `package.json`; suppression audit (`grep -rn "@ts-nocheck" scripts/` = 0; every `@ts-expect-error` one-line justified and counted in the verification record)
+  - [x] **P3.T2.2:** Re-run all offline smoke commands (byte-identical to P1.T1 baselines); confirm `test/art/scores.json` sha256 unchanged and `test/brief/no-network.test.ts` green
+- [x] **P3.T3: Dated note + diff audit + full gate** — covers: FR-7, NFR-1, NFR-3
+  - [x] **P3.T3.1:** Add the dated (2026-12-10) tech-stack note closing the checkJs debt (strict-parity bar, suppression count); `git diff --stat abdd14c754616d9fa4c2b0f8dc7bde328101d80c` confined to allowed files
+  - [x] **P3.T3.2:** Run `pnpm verify` green (now including script typecheck, still network-free)
