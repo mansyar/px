@@ -273,3 +273,42 @@ agree. Not tuned: the benchmarks show no sensitivity to it.
   silent on black; the named backdrop appears in the message; one tone fails at
   tiny and passes at large; no parts and no base role stay silent) and
   `test/art-lint/backdrop.test.ts` (the CLI passes the requested panel through).
+
+## Severity tiers and what blocks (2026-12-09)
+
+Every rule carries one severity, declared on its `LintRule` in `src/lint/` and
+collected into `LINT_RULES` (`src/lint/index.ts`). Findings are ordered
+error-first, then warning, then info. The eleven codes, verified against
+`LINT_RULES`:
+
+| Tier | Codes | Blocks the command? |
+| --- | --- | --- |
+| `error` | `OUT_OF_BOUNDS`, `ORPHAN_PIXEL` | Always — exit 3 (`E_LINT_GATE`) with or without any strict setting |
+| `warning` | `LOW_CONTRAST`, `VALUE_COLLISION`, `PILLOW_SHADE`, `RAMP_NONMONOTONIC`, `SILHOUETTE_LOSS` | Only at effective strict (below) |
+| `info` | `JAGGY_LINE`, `BANDING`, `DITHER_NOISE`, `CLUSTER_THIN` | Never |
+
+`OUT_OF_BOUNDS` and `ORPHAN_PIXEL` were promoted from `warning` to `error` on
+2026-12-09 (track `20261209-lint-severity-tiers`): painting outside the canvas
+and lone pixels no neighbour can join are defects in the artwork itself, not
+craft advice, so they no longer wait for `--strict` to fail a run. Codes,
+coordinates and messages did not change — only the tier. The gate itself is
+`lintBlocks(findings, effectiveStrict)` in `src/lint/index.ts`: an `error`
+finding blocks at any strictness, a `warning` only when strict is effective,
+an `info` finding never.
+
+### Where effective strict comes from
+
+Effective strict is an OR of the per-call setting and the style default, so a
+per-call setting can force strict **on** but never **off**:
+
+- **CLI:** `--strict` on `render`/`validate`.
+- **Style default:** `"strict": true` in `px.style.json` beside the recipe, or
+  in the recipe's resolved design style when it declares one (see
+  `docs/art-profiles.md`). Absent file or absent key contributes `false`.
+- **MCP:** the `strict` parameter on the gated tools forwards to the same CLI
+  gate; omitting it falls back to the style default.
+
+Dropping `--strict` therefore unblocks warnings only when the style profile
+does not also enable `strict`; turning `strict` off in `px.style.json` (and
+not passing the flag) unblocks them too. Error findings block either way —
+the `E_LINT_GATE` hint says exactly this.

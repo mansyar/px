@@ -1,0 +1,32 @@
+{
+  "id": "20261209-lint-severity-tiers",
+  "title": "Lint Severity Tiers",
+  "type": "feature",
+  "status": "complete",
+  "priority": "high",
+  "depends_on": [],
+  "created_at": "2026-12-09T22:48:03+11:00",
+  "updated_at": "2026-12-09T23:40:19+11:00",
+  "current_phase": 3,
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261209-lint-severity-tiers",
+  "base_branch": "main",
+  "base_sha": "9591e76b7b13b150ea280dd484eee656bb702e0c",
+  "progress": {
+    "phases_total": 3,
+    "phases_verified": 3,
+    "tasks_total": 12,
+    "tasks_done": 12
+  },
+  "last_checkpoint": "8b96faf54d5e00c32ef54d871e5903c648f40a7a",
+  "review_verdict": "approve-with-nits",
+  "review_rounds": 1,
+  "doc_sync": "updated",
+  "pr_url": "https://github.com/mansyar/px/pull/26",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-09T23:40:19+11:00",
+  "archive_path": "conductor/archive/20261209-lint-severity-tiers"
+}

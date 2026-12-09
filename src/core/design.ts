@@ -169,6 +169,7 @@ export interface ProjectStyle {
   defaultLight?: LightDir;
   minContrast: number;
   valueRules: Record<string, unknown>;
+  strict?: boolean;
 }
 
 const STYLE_KEYS = [
@@ -177,6 +178,7 @@ const STYLE_KEYS = [
   'default_light',
   'min_contrast',
   'value_rules',
+  'strict',
 ] as const;
 
 function styleError(path: string, message: string, hint?: string): PxError {
@@ -196,7 +198,7 @@ export function parseProjectStyle(text: string, stylePath: string): ProjectStyle
     throw styleError(
       stylePath,
       'is not valid JSON',
-      'Rewrite it as a JSON object with the five style keys.',
+      'Rewrite it as a JSON object with the style keys.',
     );
   }
   if (!isRecord(raw)) {
@@ -207,7 +209,7 @@ export function parseProjectStyle(text: string, stylePath: string): ProjectStyle
     throw styleError(stylePath, `has unknown keys ${extra.join(', ')}`);
   }
   for (const key of STYLE_KEYS) {
-    if (key !== 'default_light' && !(key in raw)) {
+    if (key !== 'default_light' && key !== 'strict' && !(key in raw)) {
       throw styleError(stylePath, `is missing ${key}`);
     }
   }
@@ -234,12 +236,20 @@ export function parseProjectStyle(text: string, stylePath: string): ProjectStyle
   if (!isRecord(raw.value_rules)) {
     throw styleError(stylePath, 'value_rules must be an object');
   }
+  let strict: boolean | undefined;
+  if (raw.strict !== undefined) {
+    if (typeof raw.strict !== 'boolean') {
+      throw styleError(stylePath, 'strict must be a boolean');
+    }
+    strict = raw.strict;
+  }
   return {
     allowedRamps,
     edgeVocabulary,
     ...(defaultLight === undefined ? {} : { defaultLight }),
     minContrast,
     valueRules: raw.value_rules,
+    ...(strict === undefined ? {} : { strict }),
   };
 }
 
@@ -251,6 +261,24 @@ export function readProjectStyle(baseDir: string): { style: ProjectStyle; styleP
   }
   const style = parseProjectStyle(readFileSync(stylePath, 'utf8'), stylePath);
   return { style, stylePath };
+}
+
+/**
+ * The `strict` default a style file contributes to the lint gate for a recipe
+ * in `baseDir`. A recipe whose design already resolved a style returns that
+ * style's value; otherwise the recipe directory's px.style.json is read
+ * through the same reader when it exists. An absent file or an absent key
+ * means false — this defaulting path never raises E_STYLE_MISSING.
+ */
+export function resolveStyleStrictDefault(baseDir: string, resolvedStyle?: ProjectStyle): boolean {
+  if (resolvedStyle !== undefined) {
+    return resolvedStyle.strict ?? false;
+  }
+  const stylePath = resolve(baseDir, STYLE_FILE_NAME);
+  if (!existsSync(stylePath)) {
+    return false;
+  }
+  return parseProjectStyle(readFileSync(stylePath, 'utf8'), stylePath).strict ?? false;
 }
 
 export interface ResolvedDesign {

@@ -52,7 +52,8 @@ export const MCP_TOOLS: readonly string[] = [
 
 const STRICT = {
   type: 'boolean',
-  description: 'Fail the call when a lint finding blocks; defaults to false.',
+  description:
+    'Fail the call when a lint finding blocks; defaults to false unless the style profile enables strict. Error findings always block.',
   default: false,
 } as const;
 

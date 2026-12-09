@@ -3,6 +3,7 @@
  * drive it in-process with a temporary working directory.
  */
 
+import { resolve } from 'node:path';
 import { internalError, isInternalError, PxError } from '../core/errors.js';
 import { lintBlocks } from '../lint/index.js';
 import type { LintFinding } from '../lint/types.js';
@@ -22,6 +23,7 @@ import {
   runRender,
   runSynthesize,
   runValidate,
+  styleStrictDefaultForFile,
 } from './commands.js';
 import {
   EXIT_CALLER,
@@ -100,7 +102,7 @@ function helpPayload(): Record<string, unknown> {
       '0': 'success',
       '1': 'caller error',
       '2': 'internal error',
-      '3': 'lint gate under --strict',
+      '3': 'lint gate (errors always; warnings at effective strict)',
     },
     runtime: probeRuntime(),
   };
@@ -166,11 +168,22 @@ export function runCli(argv: readonly string[], io: CliIo): number {
     }
     const payload = dispatch(parsed.command, parsed, io.cwd);
     const findings = payloadFindings(payload, parsed.command);
-    if (parsed.strict && lintBlocks(findings, true)) {
-      const blocking = findings.filter((finding) => finding.severity !== 'info').length;
+    // Effective strict is the per-call flag OR the recipe-directory style
+    // default. The gate is unconditional: lintBlocks blocks errors at any
+    // strictness and warnings only when effective strict is on.
+    const styleStrict =
+      parsed.file !== undefined && (parsed.command === 'render' || parsed.command === 'validate')
+        ? styleStrictDefaultForFile(resolve(io.cwd, parsed.file))
+        : false;
+    const effectiveStrict = parsed.strict || styleStrict;
+    if (lintBlocks(findings, effectiveStrict)) {
+      const blocking = findings.filter(
+        (finding) =>
+          finding.severity === 'error' || (effectiveStrict && finding.severity === 'warning'),
+      ).length;
       const error = new PxError(
         'E_LINT_GATE',
-        `${blocking} lint finding${blocking === 1 ? '' : 's'} block under --strict`,
+        `${blocking} lint finding${blocking === 1 ? '' : 's'} block${blocking === 1 ? 's' : ''} the command`,
       );
       io.stdout(gateEnvelope(parsed.command, error, payload, parsed.pretty));
       return EXIT_LINT;
