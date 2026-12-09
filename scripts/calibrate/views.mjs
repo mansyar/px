@@ -16,6 +16,39 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
+/**
+ * @typedef {Object} ViewEntry
+ * @property {string} path
+ * @property {string} sha256
+ */
+/**
+ * @typedef {Object} ViewsPlanRule
+ * @property {number} repeat_agreement
+ * @property {number} max_criterion_delta
+ * @property {number} max_mean_delta
+ * @property {string} accept
+ * @property {string} otherwise
+ */
+/**
+ * @typedef {Object} ViewsPlan
+ * @property {string[]} assets
+ * @property {string[]} views
+ * @property {number} repeats
+ * @property {ViewsPlanRule} rule
+ */
+/**
+ * @typedef {Object} RecipeMeta
+ * @property {number} width
+ * @property {number} height
+ */
+/**
+ * @typedef {Object} ViewRegistryEntry
+ * @property {string} asset
+ * @property {number} width
+ * @property {number} height
+ * @property {Record<string, ViewEntry>} views
+ */
+
 const ROOT = resolve(import.meta.dirname ?? new URL('.', import.meta.url).pathname, '../..');
 const OUT = join(ROOT, '.conductor/evidence/views');
 const TRACK = join(ROOT, 'conductor/tracks/20261113-rubric-view-comparison/verification/views');
@@ -23,6 +56,7 @@ const ASSETS = ['chest', 'humanoid'];
 const VIEWS = ['1x', '8x', 'debug'];
 
 /** The rule the harness applies, stored with the artifacts it will judge. */
+/** @type {ViewsPlan} */
 const PLAN = {
   assets: ASSETS,
   views: VIEWS,
@@ -36,6 +70,11 @@ const PLAN = {
   },
 };
 
+/**
+ * @param {string} command
+ * @param {string[]} args
+ * @returns {import('node:child_process').SpawnSyncReturns<string>}
+ */
 function run(command, args) {
   if (process.platform === 'win32') {
     return spawnSync(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', command, ...args], {
@@ -46,10 +85,18 @@ function run(command, args) {
   return spawnSync(command, args, { encoding: 'utf8' });
 }
 
+/**
+ * @param {string} path
+ * @returns {string}
+ */
 function hash(path) {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
+/**
+ * @param {string} value
+ * @returns {string}
+ */
 const posix = (value) =>
   value
     .split(ROOT)
@@ -58,6 +105,7 @@ const posix = (value) =>
     .replaceAll('\\', '/');
 
 mkdirSync(TRACK, { recursive: true });
+/** @type {ViewRegistryEntry[]} */
 const registry = [];
 
 for (const asset of ASSETS) {
@@ -90,12 +138,13 @@ for (const asset of ASSETS) {
   copyFileSync(join(dir, '1x.8x.png'), join(dir, '8x.png'));
   rmSync(join(dir, '1x.8x.png'));
 
+  /** @type {Record<string, ViewEntry>} */
   const entries = {};
   for (const view of VIEWS) {
     const path = join(dir, `${view}.png`);
     entries[view] = { path: posix(path), sha256: hash(path) };
   }
-  const { meta } = JSON.parse(readFileSync(recipe, 'utf8'));
+  const { meta } = /** @type {{ meta: RecipeMeta }} */ (JSON.parse(readFileSync(recipe, 'utf8')));
   registry.push({ asset, width: meta.width, height: meta.height, views: entries });
   console.log(
     `${asset} ${meta.width}x${meta.height}: ${VIEWS.map((v) => `${v} ${entries[v].sha256.slice(0, 8)}`).join(' · ')}`,

@@ -18,11 +18,94 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
+/**
+ * @typedef {Object} RecipeOp
+ * @property {string} op
+ * @property {string} [part]
+ * @property {number} [x]
+ * @property {number} [y]
+ * @property {string[]} [grid]
+ * @property {Record<string, string>} [legend]
+ * @property {string} [color]
+ * @property {string} [mode]
+ * @property {string} [where]
+ */
+/**
+ * @typedef {Object} AsciiBlitOp
+ * @property {string} op
+ * @property {string} part
+ * @property {number} x
+ * @property {number} y
+ * @property {string[]} grid
+ * @property {Record<string, string>} legend
+ */
+/**
+ * @typedef {Object} Cell
+ * @property {number} row
+ * @property {number} col
+ * @property {number} x
+ * @property {number} y
+ * @property {string} char
+ */
+/**
+ * @typedef {Object} PaletteFamily
+ * @property {{ base: string, stops?: number }} [derive]
+ * @property {Record<string, string>} [ramp]
+ */
+/**
+ * @typedef {Object} RecipePart
+ * @property {string} material
+ * @property {string} [gloss]
+ * @property {number} [z]
+ */
+/**
+ * @typedef {Object} RecipeLayer
+ * @property {string} [id]
+ * @property {RecipeOp[]} ops
+ */
+/**
+ * @typedef {Object} RecipeMeta
+ * @property {number} width
+ * @property {number} height
+ */
+/**
+ * @typedef {Object} Recipe
+ * @property {RecipeMeta} meta
+ * @property {Record<string, PaletteFamily>} palette
+ * @property {Record<string, RecipePart>} parts
+ * @property {RecipeLayer[]} layers
+ */
+/**
+ * @typedef {(recipe: Recipe) => string[]} Mutator
+ */
+/**
+ * @typedef {Object} VariantDefinition
+ * @property {string} criterion
+ * @property {Mutator} low
+ * @property {Mutator | null} high
+ */
+/**
+ * @typedef {Object} RenderArtifacts
+ * @property {string} png
+ * @property {string | null} eight
+ * @property {string | null} debug
+ */
+/**
+ * @typedef {Object} VariantReportEntry
+ * @property {string} criterion
+ * @property {string} level
+ * @property {string} recipe
+ * @property {string[]} changes
+ * @property {string[]} notes
+ * @property {RenderArtifacts} [artifacts]
+ */
+
 const BASE = 'test/art/chest/chest.px.json';
 const OUT = '.conductor/evidence/calibration/variants';
 const GLYPHS = ['0', '1', '2', '3', '4'];
 
 /** Per-part shading weights used for the `lighting` high variant. */
+/** @type {Record<string, number[]>} */
 const HAND = {
   body: [0.55, 0.45, 0, 3],
   lid: [0.7, 0.3, 0, 2.6],
@@ -30,17 +113,33 @@ const HAND = {
   lock: [0.8, 0.2, 0, 3],
 };
 
-const load = () => JSON.parse(readFileSync(BASE, 'utf8'));
+/**
+ * @returns {Recipe}
+ */
+const load = () => /** @type {Recipe} */ (JSON.parse(readFileSync(BASE, 'utf8')));
 
+/**
+ * @param {Recipe} recipe
+ * @returns {RecipeOp[]}
+ */
 function ops(recipe) {
   return recipe.layers.flatMap((layer) => layer.ops);
 }
 
+/**
+ * @param {Recipe} recipe
+ * @returns {AsciiBlitOp[]}
+ */
 function blits(recipe) {
-  return ops(recipe).filter((op) => op.op === 'ascii_blit');
+  return /** @type {AsciiBlitOp[]} */ (ops(recipe).filter((op) => op.op === 'ascii_blit'));
 }
 
+/**
+ * @param {AsciiBlitOp} op
+ * @returns {Cell[]}
+ */
 function cells(op) {
+  /** @type {Cell[]} */
   const out = [];
   for (let row = 0; row < op.grid.length; row += 1) {
     for (let col = 0; col < op.grid[row].length; col += 1) {
@@ -52,16 +151,30 @@ function cells(op) {
   return out;
 }
 
+/**
+ * @param {AsciiBlitOp} op
+ * @param {Cell} cell
+ * @param {string} char
+ */
 function setCell(op, cell, char) {
   const rows = op.grid.map((line) => [...line]);
   rows[cell.row][cell.col] = char;
   op.grid = rows.map((row) => row.join(''));
 }
 
+/**
+ * @param {Recipe} recipe
+ * @param {string} part
+ * @returns {string}
+ */
 function materialOf(recipe, part) {
   return recipe.parts[part].material;
 }
 
+/**
+ * @param {string} material
+ * @returns {Record<string, string>}
+ */
 function toneLegend(material) {
   return Object.fromEntries(GLYPHS.map((g, i) => [g, `${material}.t${i}`]));
 }
@@ -69,6 +182,10 @@ function toneLegend(material) {
 /* ---------------------------------------------------------------- mutations */
 
 /** Every painted cell takes the family base tone. Values collapse; hue stays. */
+/**
+ * @param {Recipe} recipe
+ * @returns {string[]}
+ */
 function flatten(recipe) {
   for (const op of blits(recipe)) {
     const material = materialOf(recipe, op.part);
@@ -78,6 +195,12 @@ function flatten(recipe) {
   return ['every painted cell rewritten to the family base tone', 'legend reduced to t2'];
 }
 
+/**
+ * @param {number} r
+ * @param {number} g
+ * @param {number} b
+ * @returns {[number, number, number]}
+ */
 function rgbToHsl(r, g, b) {
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
@@ -92,7 +215,19 @@ function rgbToHsl(r, g, b) {
   return [h, s, l];
 }
 
+/**
+ * @param {number} h
+ * @param {number} s
+ * @param {number} l
+ * @returns {string}
+ */
 function hslToHex(h, s, l) {
+  /**
+   * @param {number} p
+   * @param {number} q
+   * @param {number} t
+   * @returns {number}
+   */
   const channel = (p, q, t) => {
     let x = t;
     if (x < 0) x += 1;
@@ -119,17 +254,27 @@ function hslToHex(h, s, l) {
  * the parts are distinguishable by colour and indistinguishable in greyscale —
  * the failure `value_separation` names.
  */
+/**
+ * @param {Recipe} recipe
+ * @returns {string[]}
+ */
 function valueCollapse(recipe) {
   flatten(recipe);
   const used = ['body', 'lid', 'bands', 'lock'];
-  const bases = used.map((family) => recipe.palette[family].derive.base);
+  const bases = used.map(
+    (family) => /** @type {{ base: string }} */ (recipe.palette[family].derive).base,
+  );
   const hls = bases.map((hex) =>
-    rgbToHsl(...[1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)),
+    rgbToHsl(
+      .../** @type {[number, number, number]} */ (
+        [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
+      ),
+    ),
   );
   const target = hls.reduce((sum, [, , l]) => sum + l, 0) / hls.length;
   used.forEach((family, i) => {
     const [h, s] = hls[i];
-    recipe.palette[family].derive.base = hslToHex(h, s, target);
+    /** @type {{ base: string }} */ (recipe.palette[family].derive).base = hslToHex(h, s, target);
   });
   return [
     'every painted cell rewritten to the family base tone',
@@ -138,6 +283,10 @@ function valueCollapse(recipe) {
 }
 
 /** Directional ramp painted per part, as the hand-shaded calibration variant. */
+/**
+ * @param {Recipe} recipe
+ * @returns {string[]}
+ */
 function shade(recipe) {
   for (const op of blits(recipe)) {
     const [wx, wy, start, end] = HAND[op.part];
@@ -161,6 +310,10 @@ function shade(recipe) {
 }
 
 /** Replace the drawing with a solid rounded blob of the same bounds. */
+/**
+ * @param {Recipe} recipe
+ * @returns {string[]}
+ */
 function blob(recipe) {
   const painted = blits(recipe).flatMap(cells);
   const x0 = Math.min(...painted.map((c) => c.x));
@@ -211,6 +364,10 @@ function blob(recipe) {
  * Edge treatment that switches reasonlessly across the image: a deterministic
  * scatter of outline and highlight tones, with the auto-outline pass removed.
  */
+/**
+ * @param {Recipe} recipe
+ * @returns {string[]}
+ */
 function deEdge(recipe) {
   for (const op of blits(recipe)) {
     for (const cell of cells(op)) {
@@ -230,6 +387,10 @@ function deEdge(recipe) {
  * 1 px checkerboard of extreme tones: every cluster is a single pixel, which is
  * the anchor-1 description rather than an accent.
  */
+/**
+ * @param {Recipe} recipe
+ * @returns {string[]}
+ */
 function confetti(recipe) {
   for (const op of blits(recipe)) {
     for (const cell of cells(op)) {
@@ -243,7 +404,12 @@ function confetti(recipe) {
  * Arbitrary hues that fight: every part is painted from a different family's ramp
  * in 1 px stripes, so hue and value change without any reason in the subject.
  */
+/**
+ * @param {Recipe} recipe
+ * @returns {string[]}
+ */
 function warringHues(recipe) {
+  /** @type {Record<string, string>} */
   const donor = { body: 'lock', lid: 'bands', bands: 'lock', lock: 'body' };
   for (const op of blits(recipe)) {
     const material = materialOf(recipe, donor[op.part] ?? 'body');
@@ -255,6 +421,7 @@ function warringHues(recipe) {
   return ["each part painted from another family's ramp in 1px extreme-tone stripes"];
 }
 
+/** @type {VariantDefinition[]} */
 const VARIANTS = [
   { criterion: 'silhouette', low: blob, high: null },
   { criterion: 'value_separation', low: valueCollapse, high: null },
@@ -271,6 +438,11 @@ const VARIANTS = [
  * Windows resolves `pnpm` through the command interpreter, which handles the
  * `.cmd` shim; POSIX resolves it on PATH directly.
  */
+/**
+ * @param {string} command
+ * @param {string[]} args
+ * @returns {import('node:child_process').SpawnSyncReturns<string>}
+ */
 function run(command, args) {
   if (process.platform === 'win32') {
     return spawnSync(process.env.ComSpec ?? 'cmd.exe', ['/d', '/s', '/c', command, ...args], {
@@ -281,6 +453,10 @@ function run(command, args) {
   return spawnSync(command, args, { encoding: 'utf8' });
 }
 
+/**
+ * @param {string} recipePath
+ * @returns {RenderArtifacts}
+ */
 function render(recipePath) {
   const png = recipePath.replace(/\.px\.json$/, '.png');
   const result = run('pnpm', [
@@ -313,7 +489,13 @@ function render(recipePath) {
 
 /* -------------------------------------------------------------------- audit */
 
+/**
+ * @param {Recipe} base
+ * @param {Recipe} variant
+ * @returns {string[]}
+ */
 function audit(base, variant) {
+  /** @type {string[]} */
   const changes = [];
   const baseFams = Object.keys(base.palette).sort();
   const varFams = Object.keys(variant.palette).sort();
@@ -339,8 +521,8 @@ function audit(base, variant) {
   for (const op of varOps) {
     const before = baseOps.find((b) => b.op === 'ascii_blit' && b.part === op.part);
     if (!before) continue;
-    for (const cell of cells(op)) {
-      const char = before.grid[cell.row]?.[cell.col];
+    for (const cell of cells(/** @type {AsciiBlitOp} */ (op))) {
+      const char = /** @type {string[]} */ (before.grid)[cell.row]?.[cell.col];
       if (char !== cell.char) cellDiffs += 1;
     }
   }
@@ -353,18 +535,20 @@ function audit(base, variant) {
 const renderArtifacts = !process.argv.includes('--no-render');
 const base = load();
 mkdirSync(OUT, { recursive: true });
+/** @type {VariantReportEntry[]} */
 const report = [];
 
 for (const variant of VARIANTS) {
   const dir = join(OUT, variant.criterion);
   mkdirSync(dir, { recursive: true });
-  for (const level of ['low', 'high']) {
+  for (const level of /** @type {Array<'low' | 'high'>} */ (['low', 'high'])) {
     const mutate = variant[level];
     const recipe = structuredClone(base);
     const notes = mutate ? mutate(recipe) : ['identical to the base recipe'];
     const path = join(dir, `${level}.px.json`);
     writeFileSync(path, `${JSON.stringify(recipe, null, 2)}\n`, 'utf8');
     const changes = audit(base, recipe);
+    /** @type {VariantReportEntry} */
     const entry = { criterion: variant.criterion, level, recipe: path, changes, notes };
     if (renderArtifacts) entry.artifacts = render(path);
     report.push(entry);
