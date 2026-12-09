@@ -23,9 +23,11 @@ Canonical non-strict `--export` commands (cwd = repo root):
 
 ```text
 pnpm exec tsx src/cli.ts render --file test/goldens/fixtures/hero.px.json --out .conductor/evidence/godot-hardening/exports/hero.png --export
-pnpm exec tsx src/cli.ts render --file test/art/v2/humanoid/humanoid.px.json --out .conductor/evidence/godot-hardening/exports/humanoid.png --export
+pnpm exec tsx src/cli.ts render --file .conductor/evidence/godot-hardening/humanoid-src/humanoid.px.json --out .conductor/evidence/godot-hardening/exports/humanoid.png --export
 pnpm exec tsx src/cli.ts render --file .conductor/evidence/godot-hardening/empty.px.json --out .conductor/evidence/godot-hardening/exports/empty.png --export
 ```
+
+The humanoid export above runs from the evidence copy (`humanoid-src/`: recipe + repo-root `px.style.json`). The direct command (`--file test/art/v2/humanoid/humanoid.px.json`) was attempted first and exits 1 `E_STYLE_MISSING` — see Finding F1 below.
 
 | Asset | Exit | Notes |
 |---|---|---|
@@ -58,7 +60,7 @@ Run command:
 C:\Godot\godot.exe --headless --path .conductor/evidence/godot-hardening/project --script res://validate.gd
 ```
 
-- **Run 1 (superseded, validator-authoring defect):** exit 0 but incomplete — a `String(float)` call in the empty-trim `-0` check raised a runtime error that aborted the empty asset's remaining checks while the run still printed PASS. Fixed before recording any PASS: the check now uses integer comparison plus a raw-text `-0` scan, and every asset must reach a completion sentinel or the run FAILs. Both runs are recorded here per FR-6; no product code was touched.
+- **Run 1 (superseded, validator-authoring defect):** exit 0 but incomplete — a `String(float)` call in the empty-trim `-0` check raised a runtime error that aborted the empty asset's remaining checks while the run still printed PASS. Fixed before recording any PASS: the check now uses integer comparison plus a raw-text `-0` scan, and every asset must reach a completion sentinel or the run FAILs. Both runs are recorded here per FR-6; no product code was touched. Raw run-1 output was not retained (overwritten by the fixed run's capture file), so the abort is documented narratively only.
 - **Run 2 (final):** exit 0, `GODOT_VALIDATION=PASS checks=20`, stderr/stdout captured to `.conductor/evidence/godot-hardening/validate-4.7.2.stdout.txt`.
 
 | Cell | Checks | Result |
@@ -67,7 +69,7 @@ C:\Godot\godot.exe --headless --path .conductor/evidence/godot-hardening/project
 | humanoid (32×32, trim 8,1,22,30) | meta_loaded, texture_loaded (32×32), texture_path, filter_centered, offset_origin `[-8,-1]`, anchors foot_origin `[16,30]→[8,29]`, hand_weapon `[26,25]→[18,24]`, pivot `[16,16]→[8,15]` all inside 22×30 | PASS |
 | empty (16×16, trim 0,0,0,0) | meta_loaded, texture_loaded (16×16), texture_path, filter_centered, offset_origin `[0,0]` with no `-0` in meta text, anchor_transform (none declared) | PASS |
 
-Import step before validation: `godot --headless --import --path <project>` exited 0 and created only the project-local `.godot/` cache inside the evidence dir. Post-import hashes are recorded in the Phase 2 invariance table (measured identical for 4.7.2).
+Import step before validation: `godot --headless --import --path <project>` exited 0 and created only the project-local `.godot/` cache plus `*.png.import` sidecars and `validate.gd.uid`, all inside the evidence dir. Post-import hashes are recorded in the Phase 2 invariance table (measured identical for 4.7.2).
 
 ## Phase 2 — Second version + hash invariance
 
@@ -108,7 +110,7 @@ PNG and meta sha256 measured pre-import (exports dir), post-import on 4.7.2 (`pr
 | empty.meta.json | `2C6B9EF4ED9C40C421F5D8777B2E2F0396D767B9CDBD6430F19DD449B07B62C0` | equal | equal |
 | `test/art/scores.json` | `E5CCE08003A5F35EE8782225275E491D8EDAA2729C871A1BCD685C73166C828D` | pre/post track equal | pre/post track equal |
 
-Raw hash lists: `hashes-pre-import.txt`, `hashes-post-import-4.7.2.txt`, `hashes-post-import-4.5.2.txt` in the evidence dir. Import caches (`.godot/`) exist only inside the gitignored evidence projects.
+Raw hash lists: `hashes-pre-import.txt`, `hashes-post-import-4.7.2.txt`, `hashes-post-import-4.5.2.txt` in the evidence dir. Import caches (`.godot/`, `*.png.import` sidecars, `validate.gd.uid`) exist only inside the gitignored evidence projects. Raw exe/zip hash list: `hashes-exe.txt` in the evidence dir.
 
 ## Phase 3 — Record, checklist, audit
 

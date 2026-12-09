@@ -47,7 +47,7 @@
 - **Touches:** `conductor/tracks/20261210-godot-export-hardening/verification/godot-hardening.md`, `conductor/tech-stack.md`
 - **Verification:** `pnpm verify`
 - **Status:** verified
-- **Result:** GUI checklist delivered pending-user (never PASS) with findings F1–F4 recorded and not fixed; final `validate.gd` transcribed byte-exactly (programmatically verified); dated 2026-12-10 tech-stack note added; diff vs base confined to Conductor state, no `.import`/artifacts in tree; `pnpm verify` exit 0.
+- **Result:** GUI checklist delivered pending-user (never PASS) with findings F1–F4 recorded and not fixed; final `validate.gd` transcribed text-identically after CRLF normalization (programmatically verified); dated 2026-12-10 tech-stack note added; diff vs base confined to Conductor state, no `.import`/artifacts in tree; `pnpm verify` exit 0.
 - **Checkpoint:** phase-3 @ `bf1a69ceb3ff044a05ea91d52e4a0352c3efc3c6` (2026-12-10)
 - **Evidence:** `verification/godot-hardening.md` §Phase 3
 
