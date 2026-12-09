@@ -164,4 +164,33 @@ describe('project style inheritance', () => {
     writeStyle(dir, 'px.style.json', { surprise: true });
     expect(codeOf(() => parseRecipe(recipe(), { baseDir: dir }))).toBe('E_BAD_PARAM');
   });
+
+  it('parses an explicit strict: true in the style file', () => {
+    const dir = makeDir();
+    writeStyle(dir, 'px.style.json', { strict: true });
+    const parsed = parseRecipe(recipe(), { baseDir: dir });
+    expect(parsed.design?.style.strict).toBe(true);
+  });
+
+  it('parses an explicit strict: false in the style file', () => {
+    const dir = makeDir();
+    writeStyle(dir, 'px.style.json', { strict: false });
+    const parsed = parseRecipe(recipe(), { baseDir: dir });
+    expect(parsed.design?.style.strict).toBe(false);
+  });
+
+  it('leaves strict unset when the style file omits the key', () => {
+    const dir = makeDir();
+    writeStyle(dir);
+    const parsed = parseRecipe(recipe(), { baseDir: dir });
+    expect(parsed.design?.style.strict).toBeUndefined();
+  });
+
+  it('rejects a non-boolean strict value through the style reader', () => {
+    for (const bad of ['yes', 1]) {
+      const dir = makeDir();
+      writeStyle(dir, 'px.style.json', { strict: bad });
+      expect(codeOf(() => parseRecipe(recipe(), { baseDir: dir }))).toBe('E_BAD_PARAM');
+    }
+  });
 });

@@ -58,7 +58,7 @@ function write(name: string, ops: unknown[], colors: string[] = ['#000000', '#ff
  * frame 1. `withFrames: false` writes the same frame-0 layers as a single-frame
  * control, so the two renders can be compared byte for byte.
  */
-function writeFramed(name: string, withFrames: boolean): void {
+function writeFramed(name: string, withFrames: boolean, frame1Ops?: unknown[]): void {
   writeFileSync(
     join(workspace, name),
     JSON.stringify({
@@ -72,11 +72,31 @@ function writeFramed(name: string, withFrames: boolean): void {
             frames: [
               {
                 id: 'clip',
-                layers: [{ id: 'base', ops: [['rect', -2, -2, 4, 4, 'main.0']] }],
+                layers: [{ id: 'base', ops: frame1Ops ?? [['rect', -2, -2, 4, 4, 'main.0']] }],
               },
             ],
           }
         : {}),
+    }),
+    'utf8',
+  );
+}
+
+/** Warning-only fixture: a near-grey block fires LOW_CONTRAST (warning) and nothing else. */
+function writeContrast(name: string): void {
+  write(name, [['rect', 1, 1, 4, 4, 'main.0']], ['#8a8a8a']);
+}
+
+function writeStyleFile(strict?: boolean): void {
+  writeFileSync(
+    join(workspace, 'px.style.json'),
+    JSON.stringify({
+      allowed_ramps: ['brass', 'glass'],
+      edge_vocabulary: ['none', 'outline', 'shadow', 'highlight'],
+      default_light: 'bottom-right',
+      min_contrast: 2,
+      value_rules: { hero: 5 },
+      ...(strict === undefined ? {} : { strict }),
     }),
     'utf8',
   );
@@ -119,7 +139,11 @@ describe('validate', () => {
     write('clip.px.json', [['rect', -2, -2, 4, 4, 'main.0']]);
     const result = run(['validate', '--file', 'clip.px.json']);
 
-    expect(result.code).toBe(0);
+    // The OUT_OF_BOUNDS finding is severity error, so the unconditional lint
+    // gate blocks even without --strict; findings/warnings stay in the payload.
+    expect(result.code).toBe(3);
+    expect(result.envelope.ok).toBe(false);
+    expect(result.envelope.error?.code).toBe('E_LINT_GATE');
     const warnings = result.envelope.warnings as Array<{ code: string }>;
     expect(warnings.map((warning) => warning.code)).toEqual(['W_OUT_OF_BOUNDS']);
     expect(result.envelope.findings).toHaveLength(1);
@@ -210,18 +234,22 @@ describe('no-op post-pass warnings', () => {
 
 describe('strict mode', () => {
   it('promotes a warning to exit 3 with the findings intact', () => {
-    write('clip.px.json', [['rect', -2, -2, 4, 4, 'main.0']]);
+    // Warning-only fixture: an error-severity fixture would block lenient too.
+    writeContrast('contrast.px.json');
 
-    const lenient = run(['validate', '--file', 'clip.px.json']);
+    const lenient = run(['validate', '--file', 'contrast.px.json']);
     expect(lenient.code).toBe(0);
     expect(lenient.envelope.ok).toBe(true);
+    expect(lenient.envelope.findings?.some((finding) => finding.code === 'LOW_CONTRAST')).toBe(
+      true,
+    );
 
-    const strict = run(['validate', '--file', 'clip.px.json', '--strict']);
+    const strict = run(['validate', '--file', 'contrast.px.json', '--strict']);
     expect(strict.code).toBe(3);
     expect(strict.envelope.ok).toBe(false);
     expect(strict.envelope.error?.code).toBe('E_LINT_GATE');
     expect(strict.envelope.error?.hint).toContain('--strict');
-    expect(strict.envelope.findings).toHaveLength(1);
+    expect(strict.envelope.findings?.some((finding) => finding.code === 'LOW_CONTRAST')).toBe(true);
   });
 
   it('fails a render the same way without losing the sha', () => {
@@ -314,7 +342,9 @@ describe('framed strict gating', () => {
 
   it('writes the sheet when not strict and keeps frame-0 bytes identical to a single-frame render', () => {
     writeFramed('plain.px.json', false);
-    writeFramed('anim.px.json', true);
+    // Clean frame 1: the default out-of-bounds frame now blocks non-strict
+    // renders because OUT_OF_BOUNDS is error severity (covered below).
+    writeFramed('anim.px.json', true, [['rect', 2, 2, 4, 4, 'main.0']]);
 
     const plain = run(['render', '--file', 'plain.px.json', '--out', 'plain.png']);
     const framed = run(['render', '--file', 'anim.px.json', '--out', 'anim.png', '--export']);
@@ -326,6 +356,79 @@ describe('framed strict gating', () => {
     const files = readdirSync(workspace);
     expect(files.some((file) => file.endsWith('.sheet.png'))).toBe(true);
     expect(files.some((file) => file.endsWith('.sheet.meta.json'))).toBe(true);
+  });
+
+  it('blocks a non-strict render on an error finding confined to frame 1', () => {
+    writeFramed('anim.px.json', true);
+    const result = run(['render', '--file', 'anim.px.json', '--out', 'anim.png', '--export']);
+
+    // OUT_OF_BOUNDS is error severity: frame 0 is clean, yet the gate blocks
+    // the non-strict render and the sheet is not written.
+    expect(result.code).toBe(3);
+    expect(result.envelope.ok).toBe(false);
+    expect(result.envelope.error?.code).toBe('E_LINT_GATE');
+    expect(result.envelope.findings?.some((finding) => finding.frame === 1)).toBe(true);
+    expect(result.envelope.sha256).toMatch(/^[0-9a-f]{64}$/);
+    const files = readdirSync(workspace);
+    expect(files.some((file) => file.endsWith('.sheet.png'))).toBe(false);
+    expect(files.some((file) => file.endsWith('.sheet.meta.json'))).toBe(false);
+  });
+});
+
+describe('profile strict default', () => {
+  it('lets a warning through with no style file and no flag', () => {
+    writeContrast('contrast.px.json');
+    const result = run(['validate', '--file', 'contrast.px.json']);
+
+    expect(result.code).toBe(0);
+    expect(result.envelope.ok).toBe(true);
+    expect(result.envelope.findings?.some((finding) => finding.code === 'LOW_CONTRAST')).toBe(true);
+  });
+
+  it('blocks a warning under --strict and under a style strict: true default alike', () => {
+    writeContrast('contrast.px.json');
+
+    const flagged = run(['validate', '--file', 'contrast.px.json', '--strict']);
+    expect(flagged.code).toBe(3);
+    expect(flagged.envelope.error?.code).toBe('E_LINT_GATE');
+
+    writeStyleFile(true);
+    const defaulted = run(['validate', '--file', 'contrast.px.json']);
+    expect(defaulted.code).toBe(3);
+    expect(defaulted.envelope.ok).toBe(false);
+    expect(defaulted.envelope.error?.code).toBe('E_LINT_GATE');
+    expect(defaulted.envelope.findings?.some((finding) => finding.code === 'LOW_CONTRAST')).toBe(
+      true,
+    );
+  });
+
+  it('passes a warning when the style default is strict: false', () => {
+    writeContrast('contrast.px.json');
+    writeStyleFile(false);
+    const result = run(['validate', '--file', 'contrast.px.json']);
+
+    expect(result.code).toBe(0);
+    expect(result.envelope.ok).toBe(true);
+  });
+});
+
+describe('error findings always block', () => {
+  it('blocks without a flag or a style file', () => {
+    write('clip.px.json', [['rect', -2, -2, 4, 4, 'main.0']]);
+    const result = run(['validate', '--file', 'clip.px.json']);
+
+    expect(result.code).toBe(3);
+    expect(result.envelope.ok).toBe(false);
+    expect(result.envelope.error?.code).toBe('E_LINT_GATE');
+  });
+
+  it('still blocks when the style default is strict: false', () => {
+    write('clip.px.json', [['rect', -2, -2, 4, 4, 'main.0']]);
+    writeStyleFile(false);
+    const result = run(['validate', '--file', 'clip.px.json']);
+
+    expect(result.code).toBe(3);
+    expect(result.envelope.error?.code).toBe('E_LINT_GATE');
   });
 });
 

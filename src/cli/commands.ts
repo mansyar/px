@@ -12,7 +12,7 @@ import {
   compileRecipeFrames,
   type Deviation,
 } from '../core/compile.js';
-import { resolveDesign } from '../core/design.js';
+import { type ResolvedDesign, resolveDesign, resolveStyleStrictDefault } from '../core/design.js';
 import { diffRgba } from '../core/diff.js';
 import { causeMessage, PxError, type PxWarning } from '../core/errors.js';
 import type { CleanupReport } from '../core/ops/index.js';
@@ -106,6 +106,8 @@ function readSource(
   recipe: Recipe;
   slots: ReturnType<typeof buildSlotTable>;
   warnings: PxWarning[];
+  design?: ResolvedDesign;
+  baseDir: string;
 } {
   if (!existsSync(target)) {
     throw new PxError(
@@ -114,7 +116,26 @@ function readSource(
       'Check the path passed to --file; it is resolved against the working directory.',
     );
   }
-  return parseRecipe(readFileSync(target, 'utf8'), { baseDir: dirname(resolve(target)) });
+  const baseDir = dirname(resolve(target));
+  const parsed = parseRecipe(readFileSync(target, 'utf8'), { baseDir });
+  return {
+    recipe: parsed.recipe,
+    slots: parsed.slots,
+    warnings: parsed.warnings,
+    baseDir,
+    ...(parsed.design === undefined ? {} : { design: parsed.design }),
+  };
+}
+
+/**
+ * The style `strict` default for the recipe at `target`, resolved from the
+ * recipe's own directory (its declared design style, else px.style.json
+ * there). The CLI gate in main.ts uses this; the render sheet gate resolves
+ * the same value from the source it already read.
+ */
+export function styleStrictDefaultForFile(target: string): boolean {
+  const source = readSource(target, target);
+  return resolveStyleStrictDefault(source.baseDir, source.design?.style);
 }
 
 /**
@@ -1108,7 +1129,7 @@ export function runRender(args: ParsedArgs, cwd: string): Record<string, unknown
       'Ask for a view on its own, e.g. px render --file hero.px.json --out hero.png --blockout.',
     );
   }
-  const { recipe, warnings } = readSource(resolve(cwd, file), file);
+  const { recipe, warnings, design, baseDir } = readSource(resolve(cwd, file), file);
   let effective = recipe;
   if (args.swap.length > 0) {
     const palette = applySwaps(recipe.palette, args.swap);
@@ -1153,7 +1174,7 @@ export function runRender(args: ParsedArgs, cwd: string): Record<string, unknown
   // into the panel is reported for that panel. Absent means the default grey.
   const lintBackdrop = typeof backdrop === 'string' ? (parseHex(backdrop) ?? undefined) : undefined;
   // Lint every frame so a warning confined to frame 1+ is reported and gates
-  // under --strict. Frame 0 findings stay byte-identical to lintCompiled and
+  // under effective strict. Frame 0 findings stay byte-identical to lintCompiled and
   // carry no `frame` field (lintCompiledFrames keeps frame 0 untagged).
   const frameFindings = lintCompiledFrames(compiledFrames, lintBackdrop);
 
@@ -1201,10 +1222,11 @@ export function runRender(args: ParsedArgs, cwd: string): Record<string, unknown
     // A blocking finding from any frame must suppress both sheet artifacts.
     // The normal PNG and the single-frame metadata projection are unchanged;
     // only the opt-in sheet pair is gated here, before main.ts returns exit 3.
+    const effectiveStrict = args.strict || resolveStyleStrictDefault(baseDir, design?.style);
     if (
       effective.frames !== undefined &&
       effective.frames.length > 0 &&
-      !(args.strict && lintBlocks(frameFindings, true))
+      !lintBlocks(frameFindings, effectiveStrict)
     ) {
       payload.sheet = writeSheet(args.out, recipe, result.compiled, effective, cwd);
     }

@@ -1,6 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BOOLEAN_FLAGS, COMMANDS, VALUE_FLAGS } from '../../src/cli/args.js';
-import { argvFor, MCP_TOOLS, type Params, TOOL_DEFINITIONS } from '../../src/mcp/tools.js';
+import { runCli } from '../../src/cli/main.js';
+import {
+  argvFor,
+  callTool,
+  MCP_TOOLS,
+  type Params,
+  TOOL_DEFINITIONS,
+} from '../../src/mcp/tools.js';
 
 /**
  * FR-22: the MCP surface exposes the same verbs as the CLI. A CLI flag no tool
@@ -483,5 +493,118 @@ describe('MCP flag reachability', () => {
         expect(reached, `${tool.name} declares ${param} but no mapping ever sends it`).toBe(true);
       }
     }
+  });
+});
+
+/**
+ * Effective strict is per-call OR the recipe-directory style default, resolved
+ * inside the CLI the tool forwards to — so MCP and CLI land on the same gate.
+ */
+describe('effective strict through MCP', () => {
+  let workspace = '';
+
+  beforeEach(() => {
+    workspace = mkdtempSync(join(tmpdir(), 'px-mcp-strict-'));
+  });
+
+  afterEach(() => {
+    rmSync(workspace, { recursive: true, force: true });
+  });
+
+  function writeRecipe(name: string, ops: unknown[], color: string): void {
+    writeFileSync(
+      join(workspace, name),
+      JSON.stringify({
+        version: 1,
+        meta: { name: name.replace('.px.json', ''), width: 8, height: 8, alpha_mode: 'binary' },
+        palette: { main: { colors: [color] } },
+        anchors: { pivot: [3, 3] },
+        layers: [{ id: 'base', ops }],
+      }),
+      'utf8',
+    );
+  }
+
+  function writeStyleFile(strict?: boolean): void {
+    writeFileSync(
+      join(workspace, 'px.style.json'),
+      JSON.stringify({
+        allowed_ramps: ['brass', 'glass'],
+        edge_vocabulary: ['none', 'outline', 'shadow', 'highlight'],
+        default_light: 'bottom-right',
+        min_contrast: 2,
+        value_rules: { hero: 5 },
+        ...(strict === undefined ? {} : { strict }),
+      }),
+      'utf8',
+    );
+  }
+
+  function validateViaTool(params: Params): { ok: boolean; code?: string; isError?: boolean } {
+    const result = callTool('px_validate', params, { cwd: workspace });
+    const block = (result.content as Array<{ type: string; text?: string }>)[0];
+    const envelope = JSON.parse(block?.text ?? '{}') as {
+      ok: boolean;
+      error?: { code: string };
+    };
+    return { ok: envelope.ok, code: envelope.error?.code, isError: result.isError };
+  }
+
+  it('forces strict on from the tool parameter when no style file sets a default', () => {
+    writeRecipe('contrast.px.json', [['rect', 1, 1, 4, 4, 'main.0']], '#8a8a8a');
+    const result = validateViaTool({ file: 'contrast.px.json', strict: true });
+    expect(result.isError).toBe(true);
+    expect(result.code).toBe('E_LINT_GATE');
+  });
+
+  it('forces strict on from the tool parameter over a style strict: false default', () => {
+    writeRecipe('contrast.px.json', [['rect', 1, 1, 4, 4, 'main.0']], '#8a8a8a');
+    writeStyleFile(false);
+    const result = validateViaTool({ file: 'contrast.px.json', strict: true });
+    expect(result.isError).toBe(true);
+    expect(result.code).toBe('E_LINT_GATE');
+  });
+
+  it('blocks a warning on the style strict: true default with no parameter', () => {
+    writeRecipe('contrast.px.json', [['rect', 1, 1, 4, 4, 'main.0']], '#8a8a8a');
+    writeStyleFile(true);
+    const result = validateViaTool({ file: 'contrast.px.json' });
+    expect(result.isError).toBe(true);
+    expect(result.code).toBe('E_LINT_GATE');
+  });
+
+  it('passes warnings with no parameter and no style key', () => {
+    writeRecipe('contrast.px.json', [['rect', 1, 1, 4, 4, 'main.0']], '#8a8a8a');
+    writeStyleFile();
+    const result = validateViaTool({ file: 'contrast.px.json' });
+    expect(result.isError).toBeUndefined();
+    expect(result.ok).toBe(true);
+  });
+
+  it('blocks an error finding with no parameter and no style file', () => {
+    writeRecipe('clip.px.json', [['rect', -2, -2, 4, 4, 'main.0']], '#000000');
+    const result = validateViaTool({ file: 'clip.px.json' });
+    expect(result.isError).toBe(true);
+    expect(result.code).toBe('E_LINT_GATE');
+  });
+
+  it('lands on the same envelope as the CLI for the style-default gate', () => {
+    writeRecipe('contrast.px.json', [['rect', 1, 1, 4, 4, 'main.0']], '#8a8a8a');
+    writeStyleFile(true);
+
+    const viaTool = validateViaTool({ file: 'contrast.px.json' });
+
+    let raw = '';
+    const code = runCli(['validate', '--file', 'contrast.px.json'], {
+      cwd: workspace,
+      stdout: (text) => {
+        raw += text;
+      },
+      stderr: () => undefined,
+    });
+    const viaCli = JSON.parse(raw) as { ok: boolean; error?: { code: string } };
+
+    expect(code).toBe(3);
+    expect(viaTool).toEqual({ ok: viaCli.ok, code: viaCli.error?.code, isError: true });
   });
 });

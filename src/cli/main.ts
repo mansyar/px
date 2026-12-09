@@ -3,6 +3,7 @@
  * drive it in-process with a temporary working directory.
  */
 
+import { resolve } from 'node:path';
 import { internalError, isInternalError, PxError } from '../core/errors.js';
 import { lintBlocks } from '../lint/index.js';
 import type { LintFinding } from '../lint/types.js';
@@ -22,6 +23,7 @@ import {
   runRender,
   runSynthesize,
   runValidate,
+  styleStrictDefaultForFile,
 } from './commands.js';
 import {
   EXIT_CALLER,
@@ -166,7 +168,14 @@ export function runCli(argv: readonly string[], io: CliIo): number {
     }
     const payload = dispatch(parsed.command, parsed, io.cwd);
     const findings = payloadFindings(payload, parsed.command);
-    if (parsed.strict && lintBlocks(findings, true)) {
+    // Effective strict is the per-call flag OR the recipe-directory style
+    // default. The gate is unconditional: lintBlocks blocks errors at any
+    // strictness and warnings only when effective strict is on.
+    const styleStrict =
+      parsed.file !== undefined && (parsed.command === 'render' || parsed.command === 'validate')
+        ? styleStrictDefaultForFile(resolve(io.cwd, parsed.file))
+        : false;
+    if (lintBlocks(findings, parsed.strict || styleStrict)) {
       const blocking = findings.filter((finding) => finding.severity !== 'info').length;
       const error = new PxError(
         'E_LINT_GATE',
