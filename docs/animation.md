@@ -111,7 +111,8 @@ index, id, position, size, trim, origin and duration, and the additive
 `start_ms` and `total_ms` (frame 0 contributes zero). Repeating the same
 authoring commands yields byte-identical recipes and sheets. The same recipe
 rendered with `--html` also writes the animated preview `walk.html` beside
-`walk.png` (see below).
+`walk.png` (see below); rendered with `--gif` and/or `--apng`, it also writes
+`walk.gif` and/or `walk.apng` beside `walk.png`.
 
 ## What `render` writes
 
@@ -271,3 +272,38 @@ ids, matching the sheet contract above.
 `--html` cannot be combined with the judgement views (`--blockout`, `--values`
 or `--onion`); that combination is rejected with `E_USAGE` before anything is
 written. It can be combined with `--debug` and `--export`.
+
+## Animated GIF and APNG export
+
+`px render --file <recipe> --out <png> --gif` writes a sibling `<stem>.gif`
+beside the PNG, and `--apng` writes `<stem>.apng` beside it, with the stem
+derived from `--out` exactly as the sheet and preview paths are (a non-`.png`
+out gains the suffix). Over MCP, `px_render` with `gif: true` / `apng: true`
+writes the byte-identical artifacts for the same recipe through the same
+builders. For the `walk` recipe above, the renders write `walk.gif` and
+`walk.apng` beside `walk.png`. The envelope gains additive payload keys `gif`
+and/or `apng`, each reporting `{out, bytes, sha256}`; without the flags nothing
+changes and no sibling is written.
+
+Every compiled frame is included in order — frame 0 (the top-level layers),
+then each declared frame. GIF frames encode the recipe palette (index 0 is
+reserved for transparency; palettes needing more than 256 entries including
+the reserved index fail with `E_BAD_PARAM`). APNG frames use the same
+deterministic PNG pipeline as the sheet, assembled into `acTL`/`fcTL`/`fdAT`.
+Frames smaller than the largest frame are padded transparently to the shared
+canvas (top-left anchored) in both formats. A static (single-frame) recipe
+writes a valid one-frame loop in both formats. The normal PNG stays frame 0
+and is unchanged.
+
+Timing mirrors the preview: a frame's declared `duration` (in milliseconds) is
+its hold time; a frame with no declared duration holds 100 ms, including frame
+0. GIF delays are centiseconds `round(ms/10)` with a 1cs minimum (sub-10ms
+declarations clamp to 1cs); APNG delays are exact milliseconds (`delay_num` =
+ms over `delay_den` 1000). Both formats loop forever (GIF NETSCAPE2.0 loop
+count 0; APNG `acTL` `num_plays` 0). The output is a pure function of the
+recipe: byte-identical across reruns, with no timestamps, matching the
+sheet/preview contract.
+
+`--gif`/`--apng` cannot be combined with the judgement views (`--blockout`,
+`--values`, `--onion`); that combination is rejected with `E_USAGE` before
+anything is written. They combine freely with `--html`, `--export`, `--debug`.

@@ -9,6 +9,8 @@
 | Pin | `engines.node: ">=24 <25"` + `.node-version`. The major is pinned deliberately: zlib output stability underpins the byte-identical guarantee |
 | PNG encoding | `node:zlib` (deflate) plus a hand-written chunk writer and CRC-32. No image library |
 
+> **Change — 2026-12-10:** The GIF89a writer (`src/render/gif.ts`, hand-written LZW over the recipe palette) and the APNG writer (`src/render/apng.ts`, assembled from the existing PNG encoder's chunks) add no dependencies — no image library, and the runtime dependency budget is unchanged. Both encoders live in the existing render layer beside the PNG writer.
+
 TypeScript 7 is the native compiler. Declaration emit and `--noEmit` are exercised by the first scaffold task; if either blocks, the fallback is the 6.x line, recorded as a deliberate downgrade rather than a silent one.
 
 ## Frameworks & Libraries
