@@ -14,7 +14,7 @@
 - **Covers:** FR-1, FR-4, NFR-1, NFR-2, AC-4
 - **Touches:** `src/core/recipe/**`, `test/recipe/**`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P1.T1: Version 1.5 gate + tilemap types/schema** — covers: FR-1, FR-4
   - [ ] **P1.T1.1: Declare version 1.5** — tilemap block accepted only at ≥1.5; tilemap in <1.5 rejected at normalize
