@@ -14,13 +14,16 @@
 - **Covers:** FR-1, FR-2, FR-3, FR-4
 - **Touches:** `conductor/product.md`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** verified
+**Result:** verified
+**Checkpoint:** 8e76adc
+**Evidence:** conductor/tracks/20261210-product-realignment/verification/phase-1.md
 
-- [ ] **P1.T1: Audit shipped reality** — covers: FR-6
-  - [ ] **P1.T1.1: Inventory shipped capabilities from archived tracks and roadmap (animation, onion-skin, packing, GIF/APNG, Godot hardening)**
-  - [ ] **P1.T1.2: Inventory deferred items and their roadmap IDs (RM-9/RM-10/RM-11)**
-- [ ] **P1.T2: Rewrite Scope and Future scope sections** — covers: FR-1, FR-3
-- [ ] **P1.T3: Rewrite Personas, Metrics, and Risks** — covers: FR-2, FR-4
+- [x] **P1.T1: Audit shipped reality** — covers: FR-6
+  - [x] **P1.T1.1: Inventory shipped capabilities from archived tracks and roadmap (animation, onion-skin, packing, GIF/APNG, Godot hardening)**
+  - [x] **P1.T1.2: Inventory deferred items and their roadmap IDs (RM-9/RM-10/RM-11)**
+- [x] **P1.T2: Rewrite Scope and Future scope sections** — covers: FR-1, FR-3
+- [x] **P1.T3: Rewrite Personas, Metrics, and Risks** — covers: FR-2, FR-4
 
 ## Phase 2: Dated-note cleanup and audits
 
