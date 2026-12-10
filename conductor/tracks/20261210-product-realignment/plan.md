@@ -32,8 +32,11 @@
 - **Covers:** FR-5, FR-6, AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, NFR-1, NFR-2
 - **Touches:** `conductor/product.md`
 - **Verification:** `pnpm verify`; stale-claim grep over body sections finds no Phase-1 single-frame, animation-as-deferred, or pixel-artist persona claims; `git diff --stat origin/main...HEAD` shows only `conductor/product.md` plus Conductor state files
-- **Status:** pending
+- **Status:** verified
+**Result:** verified
+**Checkpoint:** e7f3502
+**Evidence:** conductor/tracks/20261210-product-realignment/verification/phase-2.md
 
-- [ ] **P2.T1: Remove superseded dated notes, add 2026-12-10 note** — covers: FR-5
-- [ ] **P2.T2: Record consistency audit evidence table** — covers: FR-6
-- [ ] **P2.T3: Run stale-claim grep and diff-scope audit** — covers: AC-2, AC-5, NFR-2
+- [x] **P2.T1: Remove superseded dated notes, add 2026-12-10 note** — covers: FR-5
+- [x] **P2.T2: Record consistency audit evidence table** — covers: FR-6
+- [x] **P2.T3: Run stale-claim grep and diff-scope audit** — covers: AC-2, AC-5, NFR-2
