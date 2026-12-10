@@ -21,7 +21,6 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-7 | Personal runbook: daily-loop commands, MCP registration, gotchas | chore | low | 20261210-personal-runbook | — | user |
 
 ## Later
 
