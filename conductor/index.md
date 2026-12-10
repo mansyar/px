@@ -11,6 +11,7 @@
 ## Workflow
 
 - [Workflow](./workflow.md)
+- [Personal Runbook](./runbook.md)
 - [Code Style Guides](./code_styleguides/)
 
 ## Tracks

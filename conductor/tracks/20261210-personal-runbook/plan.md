@@ -14,14 +14,14 @@
 - **Covers:** FR-1, FR-2, FR-3, FR-4, AC-2
 - **Touches:** `conductor/runbook.md`, `conductor/index.md`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Verify command inventory against repo** — covers: FR-2, FR-4, NFR-2
-  - [ ] **P1.T1.1: Collect exact package.json script names and workflow verify chain**
-  - [ ] **P1.T1.2: Confirm MCP ground truth in opencode.json (registration, build prerequisite, liveness check)**
-- [ ] **P1.T2: Write daily-loop and MCP sections** — covers: FR-2, FR-4
-- [ ] **P1.T3: Write tower-ops section** — covers: FR-3
-- [ ] **P1.T4: Link runbook from conductor index** — covers: FR-1
+- [x] **P1.T1: Verify command inventory against repo** — covers: FR-2, FR-4, NFR-2
+  - [x] **P1.T1.1: Collect exact package.json script names and workflow verify chain**
+  - [x] **P1.T1.2: Confirm MCP ground truth in opencode.json (registration, build prerequisite, liveness check)**
+- [x] **P1.T2: Write daily-loop and MCP sections** — covers: FR-2, FR-4
+- [x] **P1.T3: Write tower-ops section** — covers: FR-3
+- [x] **P1.T4: Link runbook from conductor index** — covers: FR-1
 
 ## Phase 2: Gotcha log, recovery, audits
 
@@ -30,7 +30,7 @@
 - **Covers:** FR-5, FR-6, AC-1, AC-3, AC-4, AC-5, AC-6, NFR-1
 - **Touches:** `conductor/runbook.md`
 - **Verification:** `pnpm verify`; secret-pattern grep over `conductor/runbook.md` returns no credential-shaped matches; `git diff --stat origin/main...HEAD` shows no `src/`, `test/`, `scripts/`, `package.json`, or `opencode.json` changes
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Seed dated gotcha log + maintenance rule** — covers: FR-5
 - [ ] **P2.T2: Document doctor recovery procedures** — covers: FR-6
