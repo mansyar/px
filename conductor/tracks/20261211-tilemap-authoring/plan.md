@@ -49,7 +49,7 @@
 - **Covers:** FR-2, FR-5, AC-2, AC-5, AC-6
 - **Touches:** `src/core/**` (resolver + pipeline wiring), `test/**` (new fixtures), `conductor/tech-stack.md` (dated note only, per doc sync)
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P3.T1: Neighbor-mask resolver** — covers: FR-2
   - [ ] **P3.T1.1: Pure resolution function** — grid + rule table → per-cell tile indices; out-of-bounds = absent
