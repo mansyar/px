@@ -26,7 +26,7 @@
 
 | id | title | type | priority | depends_on | track | origin |
 | --- | --- | --- | --- | --- | --- | --- |
-| RM-9 | Tilemap authoring and auto-tiling rules | feature | medium | — | — | user |
+| RM-9 | Tilemap authoring and auto-tiling rules | feature | medium | — | 20261211-tilemap-authoring | user |
 | RM-10 | Translucent alpha mode (version-gated per-layer alpha) | feature | low | — | — | user |
 | RM-11 | Interactive editor spike: decide whether a GUI earns its keep | feature | low | — | — | user |
 | RM-12 | Re-align product.md personas and non-goals with private-tool reality | chore | low | 20261210-product-realignment | — | user |
