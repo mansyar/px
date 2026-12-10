@@ -33,14 +33,14 @@
 - **Covers:** FR-3, FR-5, FR-6, AC-1, AC-3
 - **Touches:** `src/core/**` (render pipeline), `test/**` (new unit/golden fixtures only)
 - **Verification:** `pnpm verify`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P2.T1: Bake explicit grid as bottom layer** — covers: FR-3
-  - [ ] **P2.T1.1: Compositor integration** — tilemap raster beneath drawn layers on the indexed canvas
-  - [ ] **P2.T1.2: Explicit golden** — small grid fixture renders to expected indexed pixels byte-identically across runs
-- [ ] **P2.T2: Existing output paths with frames** — covers: FR-3, FR-6
-  - [ ] **P2.T2.1: Tilemap + frames fixture** — static tilemap under animated layers through sheet packing and GIF/APNG
-  - [ ] **P2.T2.2: HTML preview path** — tilemap recipe renders via the HTML preview path unchanged
+- [x] **P2.T1: Bake explicit grid as bottom layer** — covers: FR-3
+  - [x] **P2.T1.1: Compositor integration** — tilemap raster beneath drawn layers on the indexed canvas
+  - [x] **P2.T1.2: Explicit golden** — small grid fixture renders to expected indexed pixels byte-identically across runs
+- [x] **P2.T2: Existing output paths with frames** — covers: FR-3, FR-6
+  - [x] **P2.T2.1: Tilemap + frames fixture** — static tilemap under animated layers through sheet packing and GIF/APNG
+  - [x] **P2.T2.2: HTML preview path** — tilemap recipe renders via the HTML preview path unchanged
 
 ## Phase 3: Auto-tiling resolver + surface/determinism audits
 

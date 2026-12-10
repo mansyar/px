@@ -24,7 +24,7 @@ import {
   partStats,
 } from './parts.js';
 import { profileFor, profileNumbers, type ScaleProfile } from './profile.js';
-import { type Layer, type Recipe, recipeParts } from './recipe/types.js';
+import { type Layer, type Recipe, recipeParts, type TilemapSpec } from './recipe/types.js';
 import { resolveOpCoords } from './refs.js';
 
 export interface CompiledLayer {
@@ -101,13 +101,173 @@ function nameList(names: readonly string[]): string {
   return `parts ${quoted.join(', ')} and ${last}`;
 }
 
+interface CompileLayersOptions {
+  /** Bake the tilemap layer; internal recursion for frame bases turns this off. */
+  includeTilemap?: boolean;
+  /** Run the declared-part empty check; internal base extraction turns this off. */
+  checkEmptyParts?: boolean;
+}
+
+/**
+ * The explicit cell grid of a tilemap. Auto tilemaps resolve through the
+ * auto-tiling resolver (a later phase); until it lands they fail here, at the
+ * one site the resolver will extend.
+ */
+function explicitTiles(tilemap: TilemapSpec): number[][] {
+  if ('tiles' in tilemap) {
+    return tilemap.tiles;
+  }
+  throw new PxError(
+    'E_BAD_PARAM',
+    'Auto tilemaps need the auto-tiling resolver, which is not available yet',
+    'Declare an explicit "tiles" grid, or compile the auto tilemap once the resolver lands.',
+  );
+}
+
+function tileOwnerBounds(
+  width: number,
+  height: number,
+  owners: Int16Array,
+  owner: number,
+): { x: number; y: number; w: number; h: number } | null {
+  let minX = width;
+  let minY = height;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if ((owners[y * width + x] ?? UNOWNED) !== owner) {
+        continue;
+      }
+      if (x < minX) {
+        minX = x;
+      }
+      if (y < minY) {
+        minY = y;
+      }
+      if (x > maxX) {
+        maxX = x;
+      }
+      if (y > maxY) {
+        maxY = y;
+      }
+    }
+  }
+  if (maxX < 0) {
+    return null;
+  }
+  return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+}
+
+/**
+ * One sprite per tileset part, cut from the base drawn layers' flattened
+ * slots and owners. A tile prototype must own a tight rectangle of exactly
+ * the tile size: no clipping, no padding, or the recipe is ambiguous.
+ */
+function extractTileSprites(
+  width: number,
+  height: number,
+  tilemap: TilemapSpec,
+  baseFlattened: Int16Array,
+  baseOwners: Int16Array,
+  indexes: Map<string, number>,
+  names: readonly string[],
+): Int16Array[] {
+  const { tileWidth, tileHeight, tileset } = tilemap;
+  return tileset.map((name) => {
+    const owner = indexes.get(name);
+    if (owner === undefined) {
+      throw new PxError(
+        'E_PART_UNKNOWN',
+        `Tilemap tileset names part "${name}", which is not declared`,
+        partHint(names),
+      );
+    }
+    const bounds = tileOwnerBounds(width, height, baseOwners, owner);
+    if (bounds === null) {
+      throw new PxError(
+        'E_BAD_PARAM',
+        `Tilemap tile part "${name}" owns no pixels in the base layers; ` +
+          `expected a prototype of exactly ${tileWidth}x${tileHeight}`,
+        `Paint the "${name}" prototype at exactly ${tileWidth}x${tileHeight} pixels, ` +
+          `tagged "part": "${name}", in the base layers.`,
+      );
+    }
+    if (bounds.w !== tileWidth || bounds.h !== tileHeight) {
+      throw new PxError(
+        'E_BAD_PARAM',
+        `Tilemap tile part "${name}" has bounds ${bounds.w}x${bounds.h} at (${bounds.x}, ${bounds.y}), ` +
+          `expected exactly ${tileWidth}x${tileHeight}`,
+        `Tile prototypes are stamped exactly, with no clipping or padding: repaint "${name}" ` +
+          `so its tight bounds are ${tileWidth}x${tileHeight}.`,
+      );
+    }
+    const sprite = new Int16Array(tileWidth * tileHeight).fill(TRANSPARENT_SLOT);
+    for (let dy = 0; dy < tileHeight; dy += 1) {
+      for (let dx = 0; dx < tileWidth; dx += 1) {
+        const baseIndex = (bounds.y + dy) * width + (bounds.x + dx);
+        if ((baseOwners[baseIndex] ?? UNOWNED) === owner) {
+          sprite[dy * tileWidth + dx] = baseFlattened[baseIndex] ?? TRANSPARENT_SLOT;
+        }
+      }
+    }
+    return sprite;
+  });
+}
+
+/** Stamp every non-empty cell into one canvas at the full meta size. */
+function buildTilemapLayer(
+  width: number,
+  height: number,
+  tilemap: TilemapSpec,
+  tiles: number[][],
+  sprites: readonly Int16Array[],
+  indexes: Map<string, number>,
+): CompiledLayer {
+  const canvas = new SlotCanvas(width, height);
+  const { tileWidth, tileHeight, columns, rows, tileset } = tilemap;
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < columns; col += 1) {
+      const cell = tiles[row]?.[col] ?? -1;
+      if (cell === -1) {
+        continue;
+      }
+      const sprite = sprites[cell];
+      const partName = tileset[cell];
+      if (sprite === undefined || partName === undefined) {
+        throw new PxError(
+          'E_BAD_PARAM',
+          `Tilemap cell (${col}, ${row}) names tile ${cell}, outside the tileset of ${tileset.length}`,
+          'A tile cell is -1 (empty) or an index into tilemap.tileset.',
+        );
+      }
+      const owner = indexes.get(partName) ?? UNOWNED;
+      for (let dy = 0; dy < tileHeight; dy += 1) {
+        for (let dx = 0; dx < tileWidth; dx += 1) {
+          const slot = sprite[dy * tileWidth + dx] ?? TRANSPARENT_SLOT;
+          if (slot !== TRANSPARENT_SLOT) {
+            canvas.set(col * tileWidth + dx, row * tileHeight + dy, slot, owner);
+          }
+        }
+      }
+    }
+  }
+  return { id: 'tilemap', canvas };
+}
+
 /**
  * The op pipeline is stateless: it reads the recipe for palette, parts, anchors
  * and design, and writes only into fresh canvases for the given layers. Called
  * once per frame with the same recipe so every frame shares the base canvas,
  * palette and design while keeping its own pixels.
  */
-function compileLayers(recipe: Recipe, sourceLayers: readonly Layer[]): CompiledRecipe {
+function compileLayers(
+  recipe: Recipe,
+  sourceLayers: readonly Layer[],
+  options: CompileLayersOptions = {},
+): CompiledRecipe {
+  const includeTilemap = options.includeTilemap ?? true;
+  const checkEmptyParts = options.checkEmptyParts ?? true;
   const { width, height } = recipe.meta;
   const slots = buildSlotTable(recipe.palette);
   const roles = buildSlotRoles(slots);
@@ -260,23 +420,59 @@ function compileLayers(recipe: Recipe, sourceLayers: readonly Layer[]): Compiled
     });
   }
 
-  const owners = flattenOwners(layers.map((layer) => layer.canvas));
-  const parts = partStats(width, height, owners, declared);
-  const empty = parts.find((part) => part.painted === 0);
-  if (empty !== undefined) {
-    throw new PxError(
-      'E_EMPTY_PART',
-      `Part "${empty.name}" is declared but owns no pixels`,
-      `Paint at least one pixel with "part": "${empty.name}", or remove the declaration from "parts".`,
+  // The tilemap bakes as the bottom layer, under every drawn layer. Sprites
+  // are cut once from the base drawn layers compiled without a tilemap, so
+  // the stamped layer is identical in every frame. Recipes without a
+  // tilemap keep exactly the layer list, owners and flattening as before.
+  let finalLayers = layers;
+  if (includeTilemap && recipe.tilemap !== undefined) {
+    const tilemap = recipe.tilemap;
+    const tiles = explicitTiles(tilemap);
+    const base =
+      sourceLayers === recipe.layers
+        ? {
+            flattened: flattenLayers(layers, width, height),
+            owners: flattenOwners(layers.map((layer) => layer.canvas)),
+          }
+        : ((): { flattened: Int16Array; owners: Int16Array } => {
+            const baseCompiled = compileLayers(recipe, recipe.layers, {
+              includeTilemap: false,
+              checkEmptyParts: false,
+            });
+            return { flattened: baseCompiled.flattened, owners: baseCompiled.owners };
+          })();
+    const sprites = extractTileSprites(
+      width,
+      height,
+      tilemap,
+      base.flattened,
+      base.owners,
+      indexes,
+      names,
     );
+    const tileLayer = buildTilemapLayer(width, height, tilemap, tiles, sprites, indexes);
+    finalLayers = [tileLayer, ...layers];
+  }
+
+  const owners = flattenOwners(finalLayers.map((layer) => layer.canvas));
+  const parts = partStats(width, height, owners, declared);
+  if (checkEmptyParts) {
+    const empty = parts.find((part) => part.painted === 0);
+    if (empty !== undefined) {
+      throw new PxError(
+        'E_EMPTY_PART',
+        `Part "${empty.name}" is declared but owns no pixels`,
+        `Paint at least one pixel with "part": "${empty.name}", or remove the declaration from "parts".`,
+      );
+    }
   }
 
   return {
     width,
     height,
     slots,
-    layers,
-    flattened: flattenLayers(layers, width, height),
+    layers: finalLayers,
+    flattened: flattenLayers(finalLayers, width, height),
     parts,
     owners,
     profile,
