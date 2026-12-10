@@ -69,11 +69,12 @@ are verbatim from `package.json` scripts.
 | `build` | `tsc -p tsconfig.build.json` | Emit `dist/` (ESM + declarations) |
 | `verify` | `pnpm typecheck && pnpm typecheck:scripts && pnpm lint && pnpm test && pnpm build` | The full gate, in order |
 
-Verification layers exercised by `pnpm test` (`workflow.md` § Verification
-Strategy): static (typecheck, lint, build), unit, integration, smoke
-(`px --help` exits 0; `px-mcp` completes an MCP initialize handshake over
-stdio), and determinism (golden recipes re-rendered against committed
-SHA-256 hashes).
+Verification layers (`workflow.md` § Verification Strategy), exercised by
+`pnpm verify` as a whole: static (typecheck, lint, build — the `typecheck`,
+`typecheck:scripts`, `lint`, and `build` steps). `pnpm test` itself exercises
+the unit, integration, smoke (`px --help` exits 0; `px-mcp` completes an MCP
+initialize handshake over stdio), and determinism (golden recipes re-rendered
+against committed SHA-256 hashes) projects.
 
 ### Human-run scripts and the no-network rule
 
@@ -298,7 +299,7 @@ never applies fixes itself. Recovery means running the stated repair via the
 owning skill/workflow, then re-running doctor fresh and confirming the
 finding clears.
 
-Fresh doctor re-run on 2026-12-10 (`python C:\Users\Ansyar\.config\opencode\skills\conductor-status\scripts\status.py --doctor`,
+Fresh doctor re-run on 2026-12-10 (`python "<opencode-config>/skills/conductor-status/scripts/status.py" --doctor`,
 read-only): **1 error, 0 warnings**. The single error is the drift finding
 below; all other checks were ok (repository, clean tree ignoring
 `.conductor/`, v2 marker, core artifacts, workflow config, `.conductor/`
