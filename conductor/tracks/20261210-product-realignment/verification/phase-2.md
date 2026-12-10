@@ -29,10 +29,14 @@
 
 | ID | Criterion | Evidence | Status |
 |---|---|---|---|
-| AC-1 | Body states shipped reality: animation/GIF/APNG/Godot in shipped scope, private-tool personas, achieved metrics, no animation-creep risk | `conductor/product.md` lines 40–50 (shipped scope), 9–14 (personas), 28–29 (achieved gate 3.82 / legibility 9/11/12/11); Risks table lines 78–84 has no animation-creep row; stale-claim grep above — no matches | pass |
-| AC-2 | No stale-claim remnants (Phase-1/static framing, fictional-public personas, build-plan-era references) | General stale grep above covers spec terms plus `scoped engine`, `browser-preview`, `non-goal`, `member of the public`, `tertiary`, `deferred` — no matches; cleaned lines: Resolved binary-alpha (line 99), Risks debug-sheet row (line 82), Godot assumption (line 90), npm row (line 62) | pass |
-| AC-3 | Old dated notes removed; exactly one 2026-12-10 note recording the realignment | Old-note grep — no matches; new-note grep — exactly 1 match, line 104, stating the two superseded November 2026 notes are folded into the body and preserved in git history/archived tracks | pass |
-| AC-6 | Docs-only diff scope (NFR-1): product.md only from this phase; origin diff is product.md plus primary-managed Conductor state | `git diff --stat dd22ed5..HEAD` = `conductor/product.md` only; `git diff --stat origin/main...HEAD` = product.md + 7 primary-managed conductor files, no code/tests/config | pass |
+| AC-1 | `pnpm verify` exits 0 on the finished branch | Full verification row above; Primary verification section below (primary rerun, exit 0) | pass |
+| AC-2 | No stale-scope/persona remnants | General stale grep above covers spec terms plus `scoped engine`, `browser-preview`, `non-goal`, `member of the public`, `tertiary`, `deferred` — no matches; cleaned lines: Resolved binary-alpha (line 99), Risks debug-sheet row (line 82), Godot assumption (line 90), npm row (line 62) | pass |
+| AC-3 | Future scope lists RM-9/RM-10/RM-11 with decision criteria and links `conductor/roadmap.md` | `conductor/product.md` lines 54–64 (RM-9/RM-10/RM-11 rows with criteria; roadmap link line 54); roadmap-link grep — 6 matches | pass |
+| AC-4 | Audit evidence table exists; each row traces a body claim to a shipped source | FR-6 shipped-reality audit table in Notes below | pass |
+| AC-5 | Diff touches only `conductor/product.md` plus Conductor state files | `git diff --stat dd22ed5..HEAD` = `conductor/product.md` only; `git diff --stat origin/main...HEAD` = product.md + 7 primary-managed conductor files, no code/tests/config | pass |
+| AC-6 | 2026-11-18/19 dated notes absent; 2026-12-10 note recording the realignment present | Old-note grep — no matches; new-note grep — exactly 1 match, line 104, stating the two superseded November 2026 notes are folded into the body and preserved in git history/archived tracks | pass |
+
+Body-shipped-reality check (FR-1/FR-2/FR-4): `conductor/product.md` lines 40–50 (shipped scope), 9–14 (personas), 28–29 (achieved gate 3.82 / legibility 9/11/12/11); Risks table lines 78–84 has no animation-creep row. (Review F1 relabeling note: this table now uses spec.md AC ids.)
 
 Preservation checks: Vision determinism + indexed-canvas principles unchanged (lines 5–7); Open Questions "none blocking" preserved (line 102); Integrations facts (MCP hosts, Godot 4, Node `node:zlib`) preserved (lines 72–74); Future scope carries decision criteria with RM-9/RM-10/RM-11 linked to `conductor/roadmap.md` (lines 54–64).
 
