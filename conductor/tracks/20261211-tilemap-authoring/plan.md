@@ -33,7 +33,7 @@
 - **Covers:** FR-3, FR-5, FR-6, AC-1, AC-3
 - **Touches:** `src/core/**` (render pipeline), `test/**` (new unit/golden fixtures only)
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Bake explicit grid as bottom layer** — covers: FR-3
   - [ ] **P2.T1.1: Compositor integration** — tilemap raster beneath drawn layers on the indexed canvas
