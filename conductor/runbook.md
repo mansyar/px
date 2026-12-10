@@ -242,10 +242,81 @@ CONDUCTOR_DECISION track=<id> action=merge|leave-open|stop|rework detail="<optio
 
 ## 4. Gotcha log
 
-Dated symptom → cause → fix/prevention entries will live here (Phase 2);
-add a dated entry whenever a new gotcha bites.
+Dated entries, each written symptom → cause → fix/prevention.
+
+**Maintenance rule.** Append a dated entry the same day a gotcha bites —
+symptom, cause, fix/prevention — and re-verify any command a fix documents
+against `package.json` / `conductor/workflow.md` / `opencode.json` before
+writing it.
+
+### 2026-12-10 — Thread-ID transposition breaks report sends
+
+- **Symptom:** `CONDUCTOR_REPORT` send fails / thread not found.
+- **Cause:** a thread id copied from memory (or transposed) does not
+  resolve.
+- **Fix/prevention:** identity is verified, never recalled. The impl thread
+  takes its tower id only from `.conductor/runs/<track-id>.json`, field
+  `control_tower`, and verifies it with `t3_thread_read` before its first
+  report; the tower re-reads the ledger fresh from disk before any spawn,
+  decision, or ledger entry. If verification returns not-found: one send
+  attempt only, record `last_report` / `report_error` in the run file,
+  surface it locally, and stop.
+
+### 2026-12-10 — Worktree self-removal must run from the main checkout
+
+- **Symptom:** removing a linked worktree from inside itself fails / leaves
+  stale registrations.
+- **Cause:** the checkout being removed is the shell's cwd and git's current
+  worktree.
+- **Fix/prevention:** run `git worktree remove <path>` (and
+  `git worktree prune` for stale registrations) from the main checkout;
+  delete the directory from there too.
+
+### 2026-12-10 — Stale `.conductor/runs/*` doctor warnings
+
+- **Symptom:** doctor/status warns about leftover run files.
+- **Cause:** `.conductor/` is gitignored runtime state; run files for
+  finished/abandoned tracks linger.
+- **Fix/prevention:** runtime state only — never commit it. Clear stale run
+  files for completed tracks, or use the conductor-implement `recover`
+  procedure (a skill procedure, primary-owned — not a shell command to
+  invent) to reconcile run state before resuming. Re-run doctor to confirm
+  the warning clears.
+
+### 2026-12-10 — Archived-track metadata drift is cosmetic
+
+- **Symptom:** `conductor-status <id>` on an archived track reports drift
+  between metadata/registry/archive state.
+- **Cause:** archived metadata is a historical snapshot, not live truth.
+- **Fix/prevention:** inspect read-only; do not treat archived metadata as
+  current state, and do not rewrite history to chase cosmetic drift.
 
 ## 5. Recovery procedures
 
-Exact recovery commands for current doctor findings will live here
-(Phase 2), stated with their expected outcomes.
+Doctor is read-only: it reports problems and the exact repair commands, and
+never applies fixes itself. Recovery means running the stated repair via the
+owning skill/workflow, then re-running doctor fresh and confirming the
+finding clears.
+
+Fresh doctor re-run on 2026-12-10 (`python C:\Users\Ansyar\.config\opencode\skills\conductor-status\scripts\status.py --doctor`,
+read-only): **1 error, 0 warnings**. The single error is the drift finding
+below; all other checks were ok (repository, clean tree ignoring
+`.conductor/`, v2 marker, core artifacts, workflow config, `.conductor/`
+gitignored, phase/reviewer agents installed, git/python3/gh available,
+active goal pointing at this track). Counts are point-in-time — re-run
+doctor fresh rather than trusting a recorded count.
+
+| Finding (fresh 2026-12-10 run) | Exact repair | Expected outcome |
+|---|---|---|
+| 1 error — `Tracks in drift state: 20261113-surface-fidelity, 20261209-animated-html-preview, 20261209-recipe-portability.` Doctor fix text: `Run conductor-status <id> to inspect mismatches.` | For each named id, run `conductor-status <id>` (read-only inspection first) and reconcile the named tracks' metadata/registry state via the owning conductor workflow (primary-owned state files). Per § 4 (2026-12-10, archived-track drift), do not rewrite archived history merely to chase cosmetic drift. | Re-running doctor shows the tracks-in-drift error cleared (errors drop to 0 if all three are reconciled and no new finding appears); a mismatch inspection confirms as purely cosmetic archived history stays recorded as the known point-in-time finding instead of being rewritten. |
+
+If a stale-run warning appears on a later fresh run:
+
+1. Clear stale `.conductor/runs/*` runtime files for completed tracks, or
+   use the conductor-implement `recover` procedure (skill procedure,
+   primary-owned — not a shell command to invent) to reconcile run state
+   before resuming.
+2. Re-run doctor. Expected outcome: the stale-run warning clears and does
+   not reappear.
+
+No such warning was present on the fresh 2026-12-10 run (0 warnings).

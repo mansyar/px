@@ -33,8 +33,8 @@
 - **Covers:** FR-5, FR-6, AC-1, AC-3, AC-4, AC-5, AC-6, NFR-1
 - **Touches:** `conductor/runbook.md`
 - **Verification:** `pnpm verify`; secret-pattern grep over `conductor/runbook.md` returns no credential-shaped matches; `git diff --stat origin/main...HEAD` shows no `src/`, `test/`, `scripts/`, `package.json`, or `opencode.json` changes
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P2.T1: Seed dated gotcha log + maintenance rule** — covers: FR-5
-- [ ] **P2.T2: Document doctor recovery procedures** — covers: FR-6
-- [ ] **P2.T3: Run audits and record evidence** — covers: AC-3, AC-4, AC-5, AC-6, NFR-1
+- [x] **P2.T1: Seed dated gotcha log + maintenance rule** — covers: FR-5
+- [x] **P2.T2: Document doctor recovery procedures** — covers: FR-6
+- [x] **P2.T3: Run audits and record evidence** — covers: AC-3, AC-4, AC-5, AC-6, NFR-1
