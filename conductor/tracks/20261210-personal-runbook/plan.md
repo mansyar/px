@@ -15,6 +15,9 @@
 - **Touches:** `conductor/runbook.md`, `conductor/index.md`
 - **Verification:** `pnpm verify`
 - **Status:** verified
+- **Result:** verified
+- **Checkpoint:** 9b4e626
+- **Evidence:** conductor/tracks/20261210-personal-runbook/verification/phase-1.md
 
 - [x] **P1.T1: Verify command inventory against repo** — covers: FR-2, FR-4, NFR-2
   - [x] **P1.T1.1: Collect exact package.json script names and workflow verify chain**
