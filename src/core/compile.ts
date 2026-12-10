@@ -26,6 +26,7 @@ import {
 import { profileFor, profileNumbers, type ScaleProfile } from './profile.js';
 import { type Layer, type Recipe, recipeParts, type TilemapSpec } from './recipe/types.js';
 import { resolveOpCoords } from './refs.js';
+import { resolveAutoTiles } from './tilemap.js';
 
 export interface CompiledLayer {
   id: string;
@@ -109,19 +110,16 @@ interface CompileLayersOptions {
 }
 
 /**
- * The explicit cell grid of a tilemap. Auto tilemaps resolve through the
- * auto-tiling resolver (a later phase); until it lands they fail here, at the
- * one site the resolver will extend.
+ * The resolved cell grid of a tilemap: the authored `tiles` verbatim for an
+ * explicit tilemap, or the terrain grid resolved through the auto-tiling
+ * resolver (whose unmatched-mask error is the single error site for auto
+ * tilemaps, shared with normalize).
  */
-function explicitTiles(tilemap: TilemapSpec): number[][] {
+function resolvedTiles(tilemap: TilemapSpec): number[][] {
   if ('tiles' in tilemap) {
     return tilemap.tiles;
   }
-  throw new PxError(
-    'E_BAD_PARAM',
-    'Auto tilemaps need the auto-tiling resolver, which is not available yet',
-    'Declare an explicit "tiles" grid, or compile the auto tilemap once the resolver lands.',
-  );
+  return resolveAutoTiles(tilemap);
 }
 
 function tileOwnerBounds(
@@ -427,7 +425,7 @@ function compileLayers(
   let finalLayers = layers;
   if (includeTilemap && recipe.tilemap !== undefined) {
     const tilemap = recipe.tilemap;
-    const tiles = explicitTiles(tilemap);
+    const tiles = resolvedTiles(tilemap);
     const base =
       sourceLayers === recipe.layers
         ? {

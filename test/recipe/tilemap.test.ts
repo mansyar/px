@@ -42,7 +42,7 @@ function autoTilemap(): Record<string, unknown> {
     ],
     auto: {
       sand: { '16': 1, '0': 1 },
-      grass: { '255': 0, '0': 1, '16': 0 },
+      grass: { '255': 0, '0': 1, '16': 0, '128': 0, '1': 1 },
     },
   };
 }
@@ -171,7 +171,7 @@ describe('schema 1.5 tilemap acceptance', () => {
         [null, 'grass'],
       ],
       auto: {
-        grass: { '0': 1, '16': 0, '255': 0 },
+        grass: { '0': 1, '1': 1, '16': 0, '128': 0, '255': 0 },
         sand: { '0': 1, '16': 1 },
       },
     });

@@ -335,29 +335,33 @@ describe('explicit tilemap baking', () => {
     expect(error.message).toContain('8x8');
   });
 
-  it('rejects an auto tilemap until the resolver lands (Phase 3)', () => {
-    const error = thrown(() =>
-      compileRecipe(
-        parseRaw(
-          tilemapRaw({
-            tilemap: {
-              tile_width: 8,
-              tile_height: 8,
-              columns: 2,
-              rows: 2,
-              tileset: ['grass', 'stone'],
-              terrain: [
-                ['grass', 'stone'],
-                ['stone', null],
-              ],
-              auto: { grass: { '255': 0 }, stone: { '0': 1 } },
-            },
-          }),
-        ),
+  it('compiles an auto tilemap identically to its explicit equivalent', () => {
+    // Masks: grass at (0,0) has no same-terrain neighbor (0); stone at (1,0)
+    // has only SW (32); stone at (0,1) has only NE (4). So this resolves to
+    // the explicit grid [[0, 1], [1, -1]] and must bake identically.
+    const compiled = compileRecipe(
+      parseRaw(
+        tilemapRaw({
+          tilemap: {
+            tile_width: 8,
+            tile_height: 8,
+            columns: 2,
+            rows: 2,
+            tileset: ['grass', 'stone'],
+            terrain: [
+              ['grass', 'stone'],
+              ['stone', null],
+            ],
+            auto: { grass: { '0': 0 }, stone: { '4': 1, '32': 1 } },
+          },
+        }),
       ),
     );
-    expect(error.code).toBe('E_BAD_PARAM');
-    expect(error.message).toContain('resolver');
+    expect(compiled.layers.map((layer) => layer.id)).toEqual(['tilemap', 'base']);
+    expect(Array.from(compiled.layers[0]?.canvas.slots ?? [])).toEqual(
+      flatRows(EXPECTED_TILE_ROWS),
+    );
+    expect(Array.from(compiled.flattened)).toEqual(flatRows(EXPECTED_FLATTENED_ROWS));
   });
 
   it('leaves recipes without a tilemap unchanged', () => {

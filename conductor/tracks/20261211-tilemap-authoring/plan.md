@@ -49,13 +49,13 @@
 - **Covers:** FR-2, FR-5, AC-2, AC-5, AC-6
 - **Touches:** `src/core/**` (resolver + pipeline wiring), `test/**` (new fixtures), `conductor/tech-stack.md` (dated note only, per doc sync)
 - **Verification:** `pnpm verify`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P3.T1: Neighbor-mask resolver** — covers: FR-2
-  - [ ] **P3.T1.1: Pure resolution function** — grid + rule table → per-cell tile indices; out-of-bounds = absent
-  - [ ] **P3.T1.2: Wire resolver into bake** — auto mode renders through the Phase 2 compositor path
-- [ ] **P3.T2: Unmatched-mask error consistency** — covers: FR-2, NFR-2
-  - [ ] **P3.T2.1: Single error site/idiom** — normalize-time rejection with actionable message; no silent fallback anywhere
-- [ ] **P3.T3: Surface + determinism + compat audits** — covers: FR-5, FR-6, AC-5, AC-6
-  - [ ] **P3.T3.1: CLI/MCP acceptance fixtures** — both render a tilemap recipe with no new verbs/schemas
-  - [ ] **P3.T3.2: Additive-compat audit** — existing goldens/`scores.json` untouched; pre-1.5 byte-identity re-verified
+- [x] **P3.T1: Neighbor-mask resolver** — covers: FR-2
+  - [x] **P3.T1.1: Pure resolution function** — grid + rule table → per-cell tile indices; out-of-bounds = absent
+  - [x] **P3.T1.2: Wire resolver into bake** — auto mode renders through the Phase 2 compositor path
+- [x] **P3.T2: Unmatched-mask error consistency** — covers: FR-2, NFR-2
+  - [x] **P3.T2.1: Single error site/idiom** — normalize-time rejection with actionable message; no silent fallback anywhere
+- [x] **P3.T3: Surface + determinism + compat audits** — covers: FR-5, FR-6, AC-5, AC-6
+  - [x] **P3.T3.1: CLI/MCP acceptance fixtures** — both render a tilemap recipe with no new verbs/schemas
+  - [x] **P3.T3.2: Additive-compat audit** — existing goldens/`scores.json` untouched; pre-1.5 byte-identity re-verified

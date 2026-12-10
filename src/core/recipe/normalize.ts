@@ -11,6 +11,7 @@ import { FACING_UNIT_EPSILON } from '../facing.js';
 import { normalizeFamily } from '../palette.js';
 import { parseScaleProfile, profileWarnings } from '../profile.js';
 import { parseRef, REF_GRAMMAR } from '../refs.js';
+import { resolveAutoTiles } from '../tilemap.js';
 import {
   ACCEPTED_VERSIONS,
   type Anchor,
@@ -1842,8 +1843,10 @@ function validateOpIds(layers: readonly Layer[]): void {
  * Whether each tileset part's compiled pixel bounds exactly equal the declared
  * tile size is a compile-time check (bounds are only known post-compile); this
  * normalize step validates only the declared dimensions and part existence.
- * Resolving a terrain grid to tiles (including the unmatched-mask error) is
- * likewise deferred: here the `auto` table's shape alone is validated.
+ * After the `auto` table's shape is validated, the resolver runs here too (its
+ * result discarded, the authored form stored verbatim) so an unmatched mask is
+ * rejected at parse/normalize time from the same single error site compile
+ * uses.
  */
 function normalizeTilemap(raw: unknown, parts: Parts, meta: RecipeMeta): TilemapSpec | undefined {
   if (raw === undefined) {
@@ -2110,6 +2113,10 @@ function normalizeTilemap(raw: unknown, parts: Parts, meta: RecipeMeta): Tilemap
   }
 
   const autoTilemap: AutoTilemap = { ...base, terrain, auto };
+  // Reject an unmatched neighbor mask here, at parse/normalize time. The
+  // resolved tiles are discarded: the authored terrain/auto form is stored
+  // verbatim, and compile re-resolves through the same single error site.
+  resolveAutoTiles(autoTilemap);
   return autoTilemap;
 }
 
