@@ -14,17 +14,17 @@
 - **Covers:** FR-1, FR-4, NFR-1, NFR-2, AC-4
 - **Touches:** `src/core/recipe/**`, `test/recipe/**`
 - **Verification:** `pnpm verify`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P1.T1: Version 1.5 gate + tilemap types/schema** — covers: FR-1, FR-4
-  - [ ] **P1.T1.1: Declare version 1.5** — tilemap block accepted only at ≥1.5; tilemap in <1.5 rejected at normalize
-  - [ ] **P1.T1.2: Tilemap block types** — tileset refs, tile size, grid dims, explicit cells XOR auto terrain+rules shape
-- [ ] **P1.T2: Explicit-mode validation** — covers: FR-1
-  - [ ] **P1.T2.1: Range/shape checks** — cell count = width×height, tile indices within tileset, empty-grid errors
-  - [ ] **P1.T2.2: Tile-size consistency** — part render size vs declared tile size follows repo part-size idiom (record choice in evidence)
-- [ ] **P1.T3: Auto-mode data validation** — covers: FR-2, NFR-2
-  - [ ] **P1.T3.1: Rule-table shape** — mask encoding, duplicate-mask rejection, tile refs in range
-  - [ ] **P1.T3.2: Terrain grid checks** — terrain ids consistent with declared terrains; edge neighborhoods well-defined
+- [x] **P1.T1: Version 1.5 gate + tilemap types/schema** — covers: FR-1, FR-4
+  - [x] **P1.T1.1: Declare version 1.5** — tilemap block accepted only at ≥1.5; tilemap in <1.5 rejected at normalize
+  - [x] **P1.T1.2: Tilemap block types** — tileset refs, tile size, grid dims, explicit cells XOR auto terrain+rules shape
+- [x] **P1.T2: Explicit-mode validation** — covers: FR-1
+  - [x] **P1.T2.1: Range/shape checks** — cell count = width×height, tile indices within tileset, empty-grid errors
+  - [x] **P1.T2.2: Tile-size consistency** — part render size vs declared tile size follows repo part-size idiom (record choice in evidence)
+- [x] **P1.T3: Auto-mode data validation** — covers: FR-2, NFR-2
+  - [x] **P1.T3.1: Rule-table shape** — mask encoding, duplicate-mask rejection, tile refs in range
+  - [x] **P1.T3.2: Terrain grid checks** — terrain ids consistent with declared terrains; edge neighborhoods well-defined
 
 ## Phase 2: Explicit tilemap rendering
 

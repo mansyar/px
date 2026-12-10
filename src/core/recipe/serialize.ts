@@ -21,6 +21,7 @@ import {
   type Recipe,
   rampTones,
   recipeParts,
+  type TilemapSpec,
 } from './types.js';
 
 function canonicalMeta(recipe: Recipe): Record<string, unknown> {
@@ -310,6 +311,39 @@ function canonicalLayers(layers: readonly Layer[]): Record<string, unknown>[] {
   }));
 }
 
+/**
+ * Tilemap keys in fixed order: `tile_width`, `tile_height`, `columns`, `rows`,
+ * `tileset`, then `tiles` (explicit) or `terrain`, `auto` (auto). Auto terrain
+ * keys sort ascending and mask keys sort numerically ascending as plain decimal
+ * strings, so a read-write cycle cannot move any byte.
+ */
+function canonicalTilemap(tilemap: TilemapSpec): Record<string, unknown> {
+  const out: Record<string, unknown> = {
+    tile_width: tilemap.tileWidth,
+    tile_height: tilemap.tileHeight,
+    columns: tilemap.columns,
+    rows: tilemap.rows,
+    tileset: [...tilemap.tileset],
+  };
+  if ('tiles' in tilemap) {
+    out.tiles = tilemap.tiles.map((row) => [...row]);
+  } else {
+    out.terrain = tilemap.terrain.map((row) => [...row]);
+    const auto: Record<string, Record<string, number>> = {};
+    for (const terrain of Object.keys(tilemap.auto).sort()) {
+      const table = tilemap.auto[terrain] ?? {};
+      const inner: Record<string, number> = {};
+      const entries = Object.entries(table).sort((a, b) => Number(a[0]) - Number(b[0]));
+      for (const [mask, tile] of entries) {
+        inner[String(Number(mask))] = tile;
+      }
+      auto[terrain] = inner;
+    }
+    out.auto = auto;
+  }
+  return out;
+}
+
 /** `id`, `layers`, then `duration` only when declared — a fixed canonical order. */
 function canonicalFrames(frames: readonly Frame[]): Record<string, unknown>[] {
   return frames.map((frame) => ({
@@ -334,6 +368,9 @@ export function canonicalRecipe(recipe: Recipe): Record<string, unknown> {
     out.parts = canonicalParts(parts);
   }
   out.anchors = canonicalAnchors(recipe.anchors);
+  if (recipe.tilemap !== undefined) {
+    out.tilemap = canonicalTilemap(recipe.tilemap);
+  }
   out.layers = canonicalLayers(recipe.layers);
   if (recipe.frames !== undefined) {
     out.frames = canonicalFrames(recipe.frames);
