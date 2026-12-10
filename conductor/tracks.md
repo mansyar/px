@@ -60,4 +60,4 @@
 - [x] **Track: Godot Export Hardening** - [20261210-godot-export-hardening](./archive/20261210-godot-export-hardening/index.md) - chore - medium
 - [x] **Track: Script Typing and Verify Coverage** — [20261210-script-typing-verify](./archive/20261210-script-typing-verify/index.md) — refactor — low
 - [x] **Track: Personal Runbook** — [20261210-personal-runbook](./archive/20261210-personal-runbook/index.md) — chore — low
-- [ ] **Track: Product Realignment** — [20261210-product-realignment](./tracks/20261210-product-realignment/index.md) — chore — low
+- [~] **Track: Product Realignment** — [20261210-product-realignment](./tracks/20261210-product-realignment/index.md) — chore — low
