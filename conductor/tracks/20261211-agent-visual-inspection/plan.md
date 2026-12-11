@@ -14,13 +14,16 @@
 - **Covers:** FR-1, FR-4, FR-5 (partial), NFR-3 (partial), AC-1, AC-4
 - **Touches:** `src/core/inspect/**`, `src/mcp/**`, `test/**/inspect*`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Core region-inspect engine** — covers: FR-1, FR-5
-  - [ ] **P1.T1.1: Rect → structured pixel JSON (canvas coords, indices/colors, counts)**
-  - [ ] **P1.T1.2: Record out-of-bounds policy (clamp vs error) in Phase 1 evidence**
-- [ ] **P1.T2: Core color-histogram engine** — covers: FR-4
-- [ ] **P1.T3: MCP verbs for inspect + histogram (recipe-render and PNG inputs)** — covers: FR-1, FR-4, FR-5
+- [x] **P1.T1: Core region-inspect engine** — covers: FR-1, FR-5
+  - [x] **P1.T1.1: Rect → structured pixel JSON (canvas coords, indices/colors, counts)**
+  - [x] **P1.T1.2: Record out-of-bounds policy (clamp vs error) in Phase 1 evidence**
+  - Commits: 62e39f7
+- [x] **P1.T2: Core color-histogram engine** — covers: FR-4
+  - Commits: 62e39f7
+- [x] **P1.T3: MCP verbs for inspect + histogram (recipe-render and PNG inputs)** — covers: FR-1, FR-4, FR-5
+  - Commits: 62e39f7
 
 ## Phase 2: Crop Render + Render Diff (MCP)
 
@@ -29,7 +32,7 @@
 - **Covers:** FR-2, FR-3, FR-5, AC-2, AC-3
 - **Touches:** `src/core/inspect/**`, `src/mcp/**`, `test/**/inspect*`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: Crop render via existing export paths (crop == full-render slice)** — covers: FR-2
 - [ ] **P2.T2: Render diff (changed pixels, counts, bounding boxes; size-mismatch error; empty diff for identical inputs)** — covers: FR-3
