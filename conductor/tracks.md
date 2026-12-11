@@ -61,4 +61,4 @@
 - [x] **Track: Script Typing and Verify Coverage** — [20261210-script-typing-verify](./archive/20261210-script-typing-verify/index.md) — refactor — low
 - [x] **Track: Personal Runbook** — [20261210-personal-runbook](./archive/20261210-personal-runbook/index.md) — chore — low
 - [x] **Track: Product Realignment** — [20261210-product-realignment](./archive/20261210-product-realignment/index.md) — chore — low
-- [~] **Track: Tilemap Authoring and Auto-Tiling** — [20261211-tilemap-authoring](./tracks/20261211-tilemap-authoring/index.md) — feature — medium
+- [x] **Track: Tilemap Authoring and Auto-Tiling** — [20261211-tilemap-authoring](./archive/20261211-tilemap-authoring/index.md) — feature — medium — *PR #34, v1.5 tilemap + auto-tiling; verify 1273/1273*
