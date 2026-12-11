@@ -565,7 +565,10 @@ export function buildCritique(input: BuildCritiqueInput): CritiqueReport {
   const ctx: FixContext = {
     compiled,
     design,
-    layerId: compiled.layers[0]?.id ?? '',
+    // Fix ops target a recipe layer by name; compiled.layers[0] may be the
+    // synthetic bottom `tilemap` layer a tilemap recipe compiles to, which no
+    // recipe declares. Prefer the first drawn recipe layer (as the CLI does).
+    layerId: recipe.layers[0]?.id ?? compiled.layers[0]?.id ?? '',
     color: safeColor(compiled, design),
     from: paintedSlots(compiled)[0] ?? '',
   };
