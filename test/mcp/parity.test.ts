@@ -532,7 +532,7 @@ describe('framed sheet export parity', () => {
 describe('agent-facing animation surfaces', () => {
   it('documents --onion in CLI help and in the MCP px_render schema', () => {
     const help = cliStep(['--help']);
-    const renderUsage = (help.usage as string[]).find((line) => line.startsWith('px render'));
+    const renderUsage = (help.usage as string[]).find((line) => line.startsWith('px render '));
     expect(renderUsage).toContain('--onion <index>');
     expect(help.flags).toContain('--onion');
 
@@ -546,7 +546,7 @@ describe('agent-facing animation surfaces', () => {
     expect(onion?.description).toContain('--onion');
 
     // Phase 3 adds px_frame: the published surface is twelve verbs.
-    expect(MCP_TOOLS).toHaveLength(12);
+    expect(MCP_TOOLS).toHaveLength(16);
     expect(argvFor('px_render', { file: 'hero.px.json', out: 'hero.png', onion: 1 })).toEqual([
       'render',
       '--file',

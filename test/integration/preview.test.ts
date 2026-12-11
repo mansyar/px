@@ -242,7 +242,7 @@ describe('px render --html', () => {
     const flags = help.envelope.flags as string[];
     expect(flags).toContain('--html');
     const usage = help.envelope.usage as string[];
-    expect(usage.some((line) => line.startsWith('px render') && line.includes('--html'))).toBe(
+    expect(usage.some((line) => line.startsWith('px render ') && line.includes('--html'))).toBe(
       true,
     );
   });

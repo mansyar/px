@@ -61,6 +61,8 @@ Canonical terms. These are not interchangeable, and synonyms in output or docume
 | **frame** | One compiled image in a framed recipe, ordered by the recipe's `frames`. Not "cell" or "still" |
 | **timeline** | The additive metadata block projecting frame indices, declared `duration_ms`, cumulative `start_ms` and `total_ms`. Not a playback clock |
 | **onion view** | The three-panel previous / selected / next inspection render selected by `--onion <index>`. Not an overlay or animation |
+| **region** | An axis-aligned rectangle `x,y,w,h` in canvas pixels, origin top-left. Out-of-bounds regions are rejected (`E_BAD_PARAM`), never clamped |
+| **histogram** | Exact per-color counts (full RGBA tuple) over a region, returned by `histogram` / `px_histogram` |
 
 ## Accessibility
 

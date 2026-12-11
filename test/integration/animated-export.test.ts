@@ -347,7 +347,7 @@ describe('px render --gif / --apng', () => {
     expect(flags).toContain('--gif');
     expect(flags).toContain('--apng');
     const usage = help.envelope.usage as string[];
-    const renderLine = usage.find((line) => line.startsWith('px render'));
+    const renderLine = usage.find((line) => line.startsWith('px render '));
     expect(renderLine).toContain('--gif');
     expect(renderLine).toContain('--apng');
   });

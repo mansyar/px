@@ -43,6 +43,10 @@ export const MCP_TOOLS: readonly string[] = [
   'px_fix',
   'px_anchor',
   'px_inspect',
+  'px_inspect_pixels',
+  'px_histogram',
+  'px_crop',
+  'px_render_diff',
   'px_validate',
   'px_render',
   'px_diff',
@@ -298,6 +302,103 @@ export const TOOL_DEFINITIONS: Tool[] = [
         strict: STRICT,
       },
       ['file'],
+    ),
+  },
+  {
+    name: 'px_inspect_pixels',
+    description:
+      'Return the exact pixels of one rectangle of a recipe frame or a PNG: canvas coordinates, palette slot index (null for PNG), hex colour (null when transparent) and RGBA bytes, plus transparent/painted counts. Pass exactly one of file or png; region defaults to the full canvas and must lie fully inside it.',
+    inputSchema: schema(
+      {
+        file: FILE,
+        png: {
+          type: 'string',
+          description: 'PNG path, resolved against the server cwd. Alternative to file.',
+        },
+        frame: {
+          description:
+            'Recipe frame to read: 0 for the base frame, a logical index from 1, or an exact frame id. Defaults to 0. Ignored with png.',
+          anyOf: [{ type: 'string' }, { type: 'integer' }],
+        },
+        region: {
+          type: 'string',
+          description: 'One rectangle as x,y,w,h in canvas pixels. Omit for the full canvas.',
+        },
+        strict: STRICT,
+      },
+      [],
+    ),
+  },
+  {
+    name: 'px_histogram',
+    description:
+      'Count the exact colours of one rectangle of a recipe frame or a PNG, keyed by full RGBA with palette slot index (null for PNG), hex colour (null when transparent), alpha and count, ordered by count descending. Pass exactly one of file or png; region defaults to the full canvas and must lie fully inside it.',
+    inputSchema: schema(
+      {
+        file: FILE,
+        png: {
+          type: 'string',
+          description: 'PNG path, resolved against the server cwd. Alternative to file.',
+        },
+        frame: {
+          description:
+            'Recipe frame to read: 0 for the base frame, a logical index from 1, or an exact frame id. Defaults to 0. Ignored with png.',
+          anyOf: [{ type: 'string' }, { type: 'integer' }],
+        },
+        region: {
+          type: 'string',
+          description: 'One rectangle as x,y,w,h in canvas pixels. Omit for the full canvas.',
+        },
+        strict: STRICT,
+      },
+      [],
+    ),
+  },
+  {
+    name: 'px_crop',
+    description:
+      'Write an exact PNG of one rectangle cropped from a recipe frame or a PNG. Pass exactly one of file or png; region (x,y,w,h) and out are required and the rectangle must lie fully inside the canvas (out-of-bounds is an error, never clamped). Returns the written path, dimensions and byte size; no image block is returned.',
+    inputSchema: schema(
+      {
+        file: FILE,
+        png: {
+          type: 'string',
+          description: 'PNG path, resolved against the server cwd. Alternative to file.',
+        },
+        frame: {
+          description:
+            'Recipe frame to read: 0 for the base frame, a logical index from 1, or an exact frame id. Defaults to 0. Ignored with png.',
+          anyOf: [{ type: 'string' }, { type: 'integer' }],
+        },
+        region: {
+          type: 'string',
+          description: 'Required rectangle as x,y,w,h in canvas pixels.',
+        },
+        out: { type: 'string', description: 'Required path of the cropped PNG to write.' },
+        strict: STRICT,
+      },
+      ['region', 'out'],
+    ),
+  },
+  {
+    name: 'px_render_diff',
+    description:
+      'Rasterize one recipe frame and diff it, RGBA byte for byte, against a PNG: equality, total pixels, mismatched count and the tight bounding box of differences. file and png are both required; png is the comparison image, not a source. Dimension mismatches are errors.',
+    inputSchema: schema(
+      {
+        file: FILE,
+        frame: {
+          description:
+            'Recipe frame to render: 0 for the base frame, a logical index from 1, or an exact frame id. Defaults to 0.',
+          anyOf: [{ type: 'string' }, { type: 'integer' }],
+        },
+        png: {
+          type: 'string',
+          description: 'Comparison PNG path, resolved against the server cwd.',
+        },
+        strict: STRICT,
+      },
+      ['file', 'png'],
     ),
   },
   {
@@ -565,6 +666,38 @@ export function argvFor(tool: string, params: Params): string[] {
         argv.push('--region', str(regions) ?? '');
       }
       booleanFlag(argv, 'summary', params.summary);
+      break;
+    }
+    case 'px_inspect_pixels': {
+      argv.push('inspect-pixels');
+      flag(argv, 'file', file);
+      flag(argv, 'png', str(params.png));
+      flag(argv, 'frame', str(params.frame));
+      flag(argv, 'region', str(params.region));
+      break;
+    }
+    case 'px_histogram': {
+      argv.push('histogram');
+      flag(argv, 'file', file);
+      flag(argv, 'png', str(params.png));
+      flag(argv, 'frame', str(params.frame));
+      flag(argv, 'region', str(params.region));
+      break;
+    }
+    case 'px_crop': {
+      argv.push('crop');
+      flag(argv, 'file', file);
+      flag(argv, 'png', str(params.png));
+      flag(argv, 'frame', str(params.frame));
+      flag(argv, 'region', str(params.region));
+      flag(argv, 'out', str(params.out));
+      break;
+    }
+    case 'px_render_diff': {
+      argv.push('render-diff');
+      flag(argv, 'file', file);
+      flag(argv, 'frame', str(params.frame));
+      flag(argv, 'png', str(params.png));
       break;
     }
     case 'px_validate': {

@@ -25,6 +25,8 @@ export interface ParsedArgs {
   /** Zero-based frame index for the onion neighbor-strip view. */
   onion?: string;
   file?: string;
+  /** PNG source path for the pixel read-back verbs (--png). */
+  png?: string;
   layer?: string;
   ops?: string;
   regions: string[];
@@ -78,6 +80,10 @@ export const COMMANDS: readonly string[] = [
   'frame',
   'anchor',
   'inspect',
+  'inspect-pixels',
+  'histogram',
+  'crop',
+  'render-diff',
   'render',
   'diff',
   'synthesize',
@@ -101,6 +107,7 @@ export const VALUE_FLAGS: readonly string[] = [
   'to',
   'duration',
   'file',
+  'png',
   'layer',
   'ops',
   'region',
@@ -172,6 +179,9 @@ function setValueFlag(parsed: ParsedArgs, name: string, value: string): void {
       return;
     case 'file':
       parsed.file = value;
+      return;
+    case 'png':
+      parsed.png = value;
       return;
     case 'layer':
       parsed.layer = value;
@@ -254,7 +264,7 @@ function setValueFlag(parsed: ParsedArgs, name: string, value: string): void {
     default:
       throw usageError(
         `Unknown flag --${name}`,
-        'Flags that take a value are --subject, --size, --values, --onion, --frame, --to, --duration, --file, --layer, --ops, --region, --out, --finding, --sha256, --streak, --previous, --name, --width, --height, --palette, --parts, --design, --profile, --id, --op-index, --x, --y, --backdrop, --against, --family, --from, --steps, --synthesize, --swap.',
+        'Flags that take a value are --subject, --size, --values, --onion, --frame, --to, --duration, --file, --png, --layer, --ops, --region, --out, --finding, --sha256, --streak, --previous, --name, --width, --height, --palette, --parts, --design, --profile, --id, --op-index, --x, --y, --backdrop, --against, --family, --from, --steps, --synthesize, --swap.',
       );
   }
 }
