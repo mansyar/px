@@ -577,10 +577,18 @@ export interface FrameRow {
  * 1.0; both it and `"1.0"` are preserved verbatim on write so a 1.0 recipe is
  * byte-identical after a read-write cycle (FR-1).
  */
-export type RecipeVersion = 1 | '1.0' | '1.1' | '1.2' | '1.3' | '1.4';
+export type RecipeVersion = 1 | '1.0' | '1.1' | '1.2' | '1.3' | '1.4' | '1.5';
 
 /** Versions this engine accepts on input. */
-export const ACCEPTED_VERSIONS: readonly RecipeVersion[] = [1, '1.0', '1.1', '1.2', '1.3', '1.4'];
+export const ACCEPTED_VERSIONS: readonly RecipeVersion[] = [
+  1,
+  '1.0',
+  '1.1',
+  '1.2',
+  '1.3',
+  '1.4',
+  '1.5',
+];
 
 /** The version a recipe is written with once it declares parts. */
 export const LATEST_RECIPE_VERSION: RecipeVersion = '1.1';
@@ -649,6 +657,33 @@ export const DESIGN_FIELDS: readonly (keyof Design)[] = [
   'style_snapshot',
 ];
 
+/** Shared tilemap fields (schema 1.5+). `tileset` names declared parts; a tile index is a position in this array. */
+export interface TilemapBase {
+  tileWidth: number;
+  tileHeight: number;
+  columns: number;
+  rows: number;
+  tileset: string[];
+}
+
+/** Explicit tilemap: each cell is a tileset index, or -1 for an empty cell. */
+export interface ExplicitTilemap extends TilemapBase {
+  tiles: number[][];
+}
+
+/**
+ * Auto tilemap: `terrain` is the authored grid (`null` is an empty cell) and
+ * `auto` maps a terrain name to neighbor-mask keys (decimal strings 0..255)
+ * whose values are tileset indices.
+ */
+export interface AutoTilemap extends TilemapBase {
+  terrain: Array<Array<string | null>>;
+  auto: Record<string, Record<string, number>>;
+}
+
+/** A tilemap is either explicit (`tiles`) or auto (`terrain` + `auto`), never both. */
+export type TilemapSpec = ExplicitTilemap | AutoTilemap;
+
 export interface Recipe {
   version: RecipeVersion;
   meta: RecipeMeta;
@@ -658,6 +693,8 @@ export interface Recipe {
   /** Optional: absent and empty both mean every pixel is unassigned. */
   parts?: Parts;
   anchors: Anchors;
+  /** Present only on a 1.5+ recipe that declares a tilemap. */
+  tilemap?: TilemapSpec;
   layers: Layer[];
   /** Additional frames only; present only on a 1.4+ recipe that declares them. */
   frames?: Frame[];

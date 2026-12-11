@@ -11,6 +11,7 @@ import { FACING_UNIT_EPSILON } from '../facing.js';
 import { normalizeFamily } from '../palette.js';
 import { parseScaleProfile, profileWarnings } from '../profile.js';
 import { parseRef, REF_GRAMMAR } from '../refs.js';
+import { resolveAutoTiles } from '../tilemap.js';
 import {
   ACCEPTED_VERSIONS,
   type Anchor,
@@ -18,6 +19,7 @@ import {
   type AsciiBlitOp,
   type AutoOutlineOp,
   type AutoShadeOp,
+  type AutoTilemap,
   type Coord,
   type CoordRef,
   type DebandOp,
@@ -26,6 +28,7 @@ import {
   type DitherFillOp,
   type DitherPattern,
   type EllipseOp,
+  type ExplicitTilemap,
   FACING_NAMES,
   type Facing,
   type FloodFillOp,
@@ -72,6 +75,7 @@ import {
   TEXTURE_PATTERNS,
   type TextureOp,
   type TexturePattern,
+  type TilemapSpec,
 } from './types.js';
 
 const OP_NAMES = Object.keys(OP_PARAM_ORDER) as OpName[];
@@ -83,8 +87,19 @@ const RECIPE_KEYS = [
   'palette',
   'parts',
   'anchors',
+  'tilemap',
   'layers',
   'frames',
+];
+const TILEMAP_KEYS = [
+  'tile_width',
+  'tile_height',
+  'columns',
+  'rows',
+  'tileset',
+  'tiles',
+  'terrain',
+  'auto',
 ];
 const FRAME_KEYS = ['id', 'layers', 'duration'];
 const PART_KEYS = ['material', 'gloss', 'z', 'facing'];
@@ -1817,6 +1832,294 @@ function validateOpIds(layers: readonly Layer[]): void {
   }
 }
 
+/**
+ * A tilemap is a 1.5 feature. It is either explicit (`tiles`) or auto
+ * (`terrain` + `auto`), never both and never neither. The grid must exactly
+ * cover the canvas and every `tileset` entry must name a declared part. Shape
+ * errors reuse `E_BAD_META` (the document-level code `normalizeFrames` uses),
+ * unknown parts reuse `E_PART_UNKNOWN`, and out-of-range numbers reuse
+ * `E_BAD_PARAM`, so no new error code is needed for this additive field.
+ *
+ * Whether each tileset part's compiled pixel bounds exactly equal the declared
+ * tile size is a compile-time check (bounds are only known post-compile); this
+ * normalize step validates only the declared dimensions and part existence.
+ * After the `auto` table's shape is validated, the resolver runs here too (its
+ * result discarded, the authored form stored verbatim) so an unmatched mask is
+ * rejected at parse/normalize time from the same single error site compile
+ * uses.
+ */
+function normalizeTilemap(raw: unknown, parts: Parts, meta: RecipeMeta): TilemapSpec | undefined {
+  if (raw === undefined) {
+    return undefined;
+  }
+  if (!isRecord(raw)) {
+    throw new PxError(
+      'E_BAD_META',
+      'Recipe tilemap is not an object',
+      'Declare "tilemap": {"tile_width", "tile_height", "columns", "rows", "tileset", ...}.',
+    );
+  }
+  unknownKeys(raw, TILEMAP_KEYS, 'E_BAD_META', 'Recipe tilemap');
+
+  const dimension = (key: 'tile_width' | 'tile_height' | 'columns' | 'rows'): number => {
+    const value = raw[key];
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
+      throw new PxError(
+        'E_BAD_PARAM',
+        `Recipe tilemap.${key} is ${String(value)}, expected an integer >= 1`,
+        `Set tilemap.${key} to a positive integer.`,
+      );
+    }
+    return value;
+  };
+  const tileWidth = dimension('tile_width');
+  const tileHeight = dimension('tile_height');
+  const columns = dimension('columns');
+  const rows = dimension('rows');
+
+  if (columns * tileWidth !== meta.width || rows * tileHeight !== meta.height) {
+    throw new PxError(
+      'E_BAD_META',
+      `Recipe tilemap grid ${columns}x${rows} of ${tileWidth}x${tileHeight} tiles covers ` +
+        `${columns * tileWidth}x${rows * tileHeight}, not the ${meta.width}x${meta.height} canvas`,
+      'The tile grid must exactly cover the canvas: columns * tile_width must equal meta.width ' +
+        'and rows * tile_height must equal meta.height.',
+    );
+  }
+
+  if (!Array.isArray(raw.tileset) || raw.tileset.length === 0) {
+    throw new PxError(
+      'E_BAD_META',
+      'Recipe tilemap.tileset is missing or empty',
+      'List at least one declared part name in tilemap.tileset; a tile index is a position in this array.',
+    );
+  }
+  const tileset: string[] = [];
+  const seenParts = new Set<string>();
+  for (const entry of raw.tileset) {
+    if (typeof entry !== 'string' || entry === '') {
+      throw new PxError(
+        'E_BAD_PARAM',
+        `Recipe tilemap.tileset entry ${String(entry)} is not a part name`,
+        'Every tilemap.tileset entry must be the name of a declared part.',
+      );
+    }
+    if (seenParts.has(entry)) {
+      throw new PxError(
+        'E_BAD_META',
+        `Recipe tilemap.tileset lists part "${entry}" more than once`,
+        'Tilemap.tileset entries are unique; a tile index names a position in this array.',
+      );
+    }
+    seenParts.add(entry);
+    if (!Object.hasOwn(parts, entry)) {
+      throw new PxError(
+        'E_PART_UNKNOWN',
+        `Recipe tilemap.tileset names part "${entry}", which the recipe does not declare`,
+        `Declared parts are ${Object.keys(parts).join(', ') || 'none'}.`,
+      );
+    }
+    tileset.push(entry);
+  }
+
+  const base = { tileWidth, tileHeight, columns, rows, tileset };
+  const hasTiles = raw.tiles !== undefined;
+  const hasTerrain = raw.terrain !== undefined;
+  const hasAuto = raw.auto !== undefined;
+
+  if (hasTiles && (hasTerrain || hasAuto)) {
+    throw new PxError(
+      'E_BAD_META',
+      'Recipe tilemap declares both "tiles" and "terrain"/"auto"',
+      'A tilemap is either explicit ("tiles") or auto ("terrain" + "auto"), never both.',
+    );
+  }
+  if (!hasTiles && !hasTerrain && !hasAuto) {
+    throw new PxError(
+      'E_BAD_META',
+      'Recipe tilemap declares neither "tiles" nor "terrain" + "auto"',
+      'Declare either "tiles" (explicit) or "terrain" + "auto" (auto).',
+    );
+  }
+  if (!hasTiles && hasTerrain !== hasAuto) {
+    throw new PxError(
+      'E_BAD_META',
+      hasTerrain
+        ? 'Recipe tilemap declares "terrain" without "auto"'
+        : 'Recipe tilemap declares "auto" without "terrain"',
+      'An auto tilemap needs both "terrain" (the grid) and "auto" (the neighbor-mask table).',
+    );
+  }
+
+  if (hasTiles) {
+    if (!Array.isArray(raw.tiles) || raw.tiles.length !== rows) {
+      throw new PxError(
+        'E_BAD_META',
+        `Recipe tilemap.tiles must have exactly ${rows} rows`,
+        `Declare tilemap.tiles with one row per tilemap row (${rows}).`,
+      );
+    }
+    const tiles: number[][] = raw.tiles.map((row, rowIndex) => {
+      if (!Array.isArray(row) || row.length !== columns) {
+        throw new PxError(
+          'E_BAD_META',
+          `Recipe tilemap.tiles row ${rowIndex} must have exactly ${columns} cells`,
+          `Declare every tilemap.tiles row with one cell per tilemap column (${columns}).`,
+        );
+      }
+      return row.map((cell, columnIndex) => {
+        if (
+          typeof cell !== 'number' ||
+          !Number.isInteger(cell) ||
+          cell < -1 ||
+          cell > tileset.length - 1
+        ) {
+          throw new PxError(
+            'E_BAD_PARAM',
+            `Recipe tilemap.tiles[${rowIndex}][${columnIndex}] is ${String(cell)}, ` +
+              `expected an integer from -1 to ${tileset.length - 1}`,
+            'A tile cell is -1 (empty) or an index into tilemap.tileset.',
+          );
+        }
+        return cell;
+      });
+    });
+    const explicit: ExplicitTilemap = { ...base, tiles };
+    return explicit;
+  }
+
+  if (!Array.isArray(raw.terrain) || raw.terrain.length !== rows) {
+    throw new PxError(
+      'E_BAD_META',
+      `Recipe tilemap.terrain must have exactly ${rows} rows`,
+      `Declare tilemap.terrain with one row per tilemap row (${rows}).`,
+    );
+  }
+  const usedTerrains = new Set<string>();
+  const terrain: Array<Array<string | null>> = raw.terrain.map((row, rowIndex) => {
+    if (!Array.isArray(row) || row.length !== columns) {
+      throw new PxError(
+        'E_BAD_META',
+        `Recipe tilemap.terrain row ${rowIndex} must have exactly ${columns} cells`,
+        `Declare every tilemap.terrain row with one cell per tilemap column (${columns}).`,
+      );
+    }
+    return row.map((cell, columnIndex) => {
+      if (cell === null) {
+        return null;
+      }
+      if (typeof cell !== 'string' || cell === '') {
+        throw new PxError(
+          'E_BAD_PARAM',
+          `Recipe tilemap.terrain[${rowIndex}][${columnIndex}] is ${String(cell)}, ` +
+            'expected a terrain id or null',
+          'A terrain cell is a non-empty terrain id string, or null for an empty cell.',
+        );
+      }
+      usedTerrains.add(cell);
+      return cell;
+    });
+  });
+
+  if (!isRecord(raw.auto)) {
+    throw new PxError(
+      'E_BAD_META',
+      'Recipe tilemap.auto is not an object',
+      'Declare "auto" as {"<terrain>": {"<mask 0..255>": <tileset index>}}.',
+    );
+  }
+  const auto: Record<string, Record<string, number>> = {};
+  for (const terrainName of Object.keys(raw.auto).sort()) {
+    if (terrainName === '') {
+      throw new PxError(
+        'E_BAD_PARAM',
+        'Recipe tilemap.auto has an empty terrain id',
+        'Auto terrain ids must be non-empty strings matching the terrain grid.',
+      );
+    }
+    const table = raw.auto[terrainName];
+    if (!isRecord(table)) {
+      throw new PxError(
+        'E_BAD_META',
+        `Recipe tilemap.auto["${terrainName}"] is not an object`,
+        'Each auto terrain entry is {"<mask 0..255>": <tileset index>}.',
+      );
+    }
+    const seenMasks = new Set<number>();
+    const inner: Record<string, number> = {};
+    const entries: Array<[number, number]> = [];
+    for (const [maskKey, tile] of Object.entries(table)) {
+      if (!/^[0-9]+$/.test(maskKey)) {
+        throw new PxError(
+          'E_BAD_PARAM',
+          `Recipe tilemap.auto["${terrainName}"] mask "${maskKey}" is not a decimal integer`,
+          'Mask keys are decimal-integer strings from 0 to 255.',
+        );
+      }
+      const mask = Number(maskKey);
+      if (mask > 255) {
+        throw new PxError(
+          'E_BAD_PARAM',
+          `Recipe tilemap.auto["${terrainName}"] mask "${maskKey}" is out of range`,
+          'Mask keys are decimal-integer strings from 0 to 255.',
+        );
+      }
+      if (seenMasks.has(mask)) {
+        throw new PxError(
+          'E_BAD_PARAM',
+          `Recipe tilemap.auto["${terrainName}"] mask ${mask} appears more than once`,
+          'Mask keys are unique per terrain once read numerically (e.g. "255" and "0255" collide).',
+        );
+      }
+      seenMasks.add(mask);
+      if (
+        typeof tile !== 'number' ||
+        !Number.isInteger(tile) ||
+        tile < 0 ||
+        tile > tileset.length - 1
+      ) {
+        throw new PxError(
+          'E_BAD_PARAM',
+          `Recipe tilemap.auto["${terrainName}"]["${maskKey}"] is ${String(tile)}, ` +
+            `expected an integer from 0 to ${tileset.length - 1}`,
+          'An auto table value is a tile index into tilemap.tileset.',
+        );
+      }
+      entries.push([mask, tile]);
+    }
+    entries.sort((a, b) => a[0] - b[0]);
+    for (const [mask, tile] of entries) {
+      inner[String(mask)] = tile;
+    }
+    auto[terrainName] = inner;
+  }
+  for (const terrainName of usedTerrains) {
+    if (!Object.hasOwn(auto, terrainName)) {
+      throw new PxError(
+        'E_BAD_META',
+        `Recipe tilemap terrain "${terrainName}" is used in the grid but has no auto entry`,
+        `Declare tilemap.auto["${terrainName}"] with neighbor-mask tile indices.`,
+      );
+    }
+  }
+  for (const terrainName of Object.keys(auto)) {
+    if (!usedTerrains.has(terrainName)) {
+      throw new PxError(
+        'E_BAD_META',
+        `Recipe tilemap.auto terrain "${terrainName}" is not used in the terrain grid`,
+        'Every auto terrain entry must appear in tilemap.terrain, or be removed.',
+      );
+    }
+  }
+
+  const autoTilemap: AutoTilemap = { ...base, terrain, auto };
+  // Reject an unmatched neighbor mask here, at parse/normalize time. The
+  // resolved tiles are discarded: the authored terrain/auto form is stored
+  // verbatim, and compile re-resolves through the same single error site.
+  resolveAutoTiles(autoTilemap);
+  return autoTilemap;
+}
+
 export interface NormalizeResult {
   recipe: Recipe;
   warnings: PxWarning[];
@@ -1845,6 +2148,8 @@ function versionRank(version: RecipeVersion): number {
       return 3;
     case '1.4':
       return 4;
+    case '1.5':
+      return 5;
     default:
       return 3;
   }
@@ -2030,6 +2335,15 @@ export function normalizeRecipe(raw: unknown, options: NormalizeOptions = {}): N
     );
   }
 
+  // Tilemaps are a 1.5 feature, gated the same way frames are gated at 1.4.
+  if (raw.tilemap !== undefined && versionRank(version) < 5) {
+    throw new PxError(
+      'E_BAD_VERSION',
+      `Recipe declares a tilemap with version ${JSON.stringify(version)}, but a tilemap requires schema 1.5`,
+      'Set "version": "1.5" to declare a tilemap.',
+    );
+  }
+
   unknownKeys(raw, RECIPE_KEYS, 'E_BAD_META', 'Recipe');
 
   const meta = normalizeMeta(raw.meta);
@@ -2042,6 +2356,7 @@ export function normalizeRecipe(raw: unknown, options: NormalizeOptions = {}): N
     meta.width,
     meta.height,
   );
+  const tilemap = normalizeTilemap(raw.tilemap, parts, meta);
   const layers = normalizeLayers(raw.layers);
   validateOpIds(layers);
   const frames = normalizeFrames(raw.frames);
@@ -2059,6 +2374,7 @@ export function normalizeRecipe(raw: unknown, options: NormalizeOptions = {}): N
       palette,
       parts,
       anchors,
+      ...(tilemap === undefined ? {} : { tilemap }),
       layers,
       ...(frames === undefined ? {} : { frames }),
     },
