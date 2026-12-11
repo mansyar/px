@@ -48,8 +48,11 @@
 - **Covers:** FR-6, AC-5, AC-6, NFR-1, NFR-2, NFR-3 (completion)
 - **Touches:** `src/cli/**` (verb registration), `test/**`, verification evidence
 - **Verification:** `pnpm verify`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P3.T1: CLI verbs for all four operations (inspect, crop, diff, histogram)** — covers: FR-1..FR-5
-- [ ] **P3.T2: Scripted task-scenario proof (wrong-tile locate + edit diff, new tools only)** — covers: FR-6, AC-5
-- [ ] **P3.T3: Audits — goldens/scores unchanged, deterministic outputs, surface-doc note if docs exist** — covers: AC-6, NFR-1, NFR-2
+- [x] **P3.T1: CLI verbs for all four operations (inspect, crop, diff, histogram)** — covers: FR-1..FR-5
+  - Commits: — (parity/help audit only; verbs landed in Phases 1–2)
+- [x] **P3.T2: Scripted task-scenario proof (wrong-tile locate + edit diff, new tools only)** — covers: FR-6, AC-5
+  - Commits: 85ad104
+- [x] **P3.T3: Audits — goldens/scores unchanged, deterministic outputs, surface-doc note if docs exist** — covers: AC-6, NFR-1, NFR-2
+  - Commits: 85ad104
