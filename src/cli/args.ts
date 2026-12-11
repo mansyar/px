@@ -82,6 +82,8 @@ export const COMMANDS: readonly string[] = [
   'inspect',
   'inspect-pixels',
   'histogram',
+  'crop',
+  'render-diff',
   'render',
   'diff',
   'synthesize',

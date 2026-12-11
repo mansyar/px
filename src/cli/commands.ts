@@ -22,7 +22,9 @@ import {
 } from '../core/design.js';
 import { diffRgba } from '../core/diff.js';
 import { causeMessage, PxError, type PxWarning } from '../core/errors.js';
+import { cropSurfaceRgba } from '../core/inspect/crop.js';
 import {
+  diffSurfaces,
   histogramRegion,
   inspectRegion,
   type PixelRect,
@@ -944,25 +946,34 @@ function resolvePixelSource(args: ParsedArgs, cwd: string): ResolvedPixels {
     );
   }
   if (png !== undefined) {
-    const target = resolve(cwd, png);
-    let bytes: Uint8Array;
-    try {
-      bytes = new Uint8Array(readFileSync(target));
-    } catch (error) {
-      throw new PxError(
-        'E_FILE_NOT_FOUND',
-        `Cannot read PNG ${png}: ${causeMessage(error)}`,
-        'Check the path passed to --png; it is resolved against the working directory.',
-      );
-    }
-    const decoded = decodePng(bytes);
-    return {
-      surface: { width: decoded.width, height: decoded.height, indices: null, rgba: decoded.rgba },
-      source: { kind: 'png', path: png },
-      warnings: [],
-    };
+    return resolvePngPixelSource(png, cwd);
   }
-  const filePath = file as string;
+  return resolveRecipePixelSource(args, cwd, file as string);
+}
+
+/** Decodes a PNG file with the strict reader diff uses into a pixel surface. */
+function resolvePngPixelSource(png: string, cwd: string): ResolvedPixels {
+  const target = resolve(cwd, png);
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(readFileSync(target));
+  } catch (error) {
+    throw new PxError(
+      'E_FILE_NOT_FOUND',
+      `Cannot read PNG ${png}: ${causeMessage(error)}`,
+      'Check the path passed to --png; it is resolved against the working directory.',
+    );
+  }
+  const decoded = decodePng(bytes);
+  return {
+    surface: { width: decoded.width, height: decoded.height, indices: null, rgba: decoded.rgba },
+    source: { kind: 'png', path: png },
+    warnings: [],
+  };
+}
+
+/** Rasterizes one addressed recipe frame (--frame) into a pixel surface. */
+function resolveRecipePixelSource(args: ParsedArgs, cwd: string, filePath: string): ResolvedPixels {
   const { recipe, warnings } = readSource(resolve(cwd, filePath), filePath);
   const selector = args.frame === undefined ? 0 : frameSelector(args.frame, 'frame', recipe);
   const frames = compileRecipeFrames(recipe);
@@ -1051,6 +1062,91 @@ export function runHistogram(args: ParsedArgs, cwd: string): Record<string, unkn
   };
   if (warnings.length > 0) {
     payload.warnings = warnings;
+  }
+  return payload;
+}
+
+/**
+ * Writes an exact PNG crop of one recipe frame or PNG rectangle. --region and
+ * --out are required (E_USAGE when missing); the rect itself is validated by
+ * parseRegionFlag and again by cropSurfaceRgba, so out-of-bounds is an
+ * E_BAD_PARAM error and is never clamped.
+ */
+export function runCrop(args: ParsedArgs, cwd: string): Record<string, unknown> {
+  const out = presentFlag(args.out);
+  if (out === undefined) {
+    throw usageError(
+      'Missing --out',
+      'crop writes a new PNG: pass --out <crop.png> alongside --region x,y,w,h.',
+    );
+  }
+  if (args.regions.length === 0) {
+    throw usageError(
+      'Missing --region',
+      'crop needs the exact rectangle to extract: --region x,y,w,h.',
+    );
+  }
+  if (args.regions.length > 1) {
+    throw usageError('Pass at most one --region', 'crop extracts one rectangle: --region x,y,w,h.');
+  }
+  const { surface, source, warnings } = resolvePixelSource(args, cwd);
+  const rect = parseRegionFlag(
+    args.regions[0] as string,
+    surface.width,
+    surface.height,
+  ) as PixelRect;
+  const cropped = cropSurfaceRgba(surface, rect);
+  const png = encodePng(cropped.width, cropped.height, cropped.rgba);
+  writeOut(resolve(cwd, out), png);
+  const payload: Record<string, unknown> = {
+    source,
+    canvas: { width: surface.width, height: surface.height },
+    rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h },
+    out,
+    width: cropped.width,
+    height: cropped.height,
+    bytes: png.length,
+  };
+  if (warnings.length > 0) {
+    payload.warnings = warnings;
+  }
+  return payload;
+}
+
+/**
+ * Rasterizes the addressed recipe frame and diffs it, RGBA byte for byte,
+ * against a PNG. Both --file and --png are required (E_USAGE when either is
+ * missing); a size mismatch surfaces as E_DIFF_SIZE from diffSurfaces.
+ */
+export function runRenderDiff(args: ParsedArgs, cwd: string): Record<string, unknown> {
+  const file = presentFlag(args.file);
+  if (file === undefined) {
+    throw usageError(
+      'Missing --file',
+      'render-diff renders a recipe frame: pass --file <recipe.px.json> with --frame.',
+    );
+  }
+  const pngPath = args.png === '' ? undefined : args.png;
+  if (pngPath === undefined) {
+    throw usageError(
+      'Missing --png',
+      'render-diff compares against a rendered PNG: pass --png <image.png>.',
+    );
+  }
+  const rendered = resolveRecipePixelSource(args, cwd, file);
+  const compared = resolvePngPixelSource(pngPath, cwd);
+  const result = diffSurfaces(rendered.surface, compared.surface);
+  const payload: Record<string, unknown> = {
+    source: rendered.source,
+    png: pngPath,
+    canvas: { width: rendered.surface.width, height: rendered.surface.height },
+    equal: result.equal,
+    total: result.total,
+    mismatched: result.mismatched,
+    bounds: result.bounds,
+  };
+  if (rendered.warnings.length > 0) {
+    payload.warnings = rendered.warnings;
   }
   return payload;
 }

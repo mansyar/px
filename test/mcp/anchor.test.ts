@@ -163,6 +163,8 @@ describe('px anchor', () => {
       'inspect',
       'inspect-pixels',
       'histogram',
+      'crop',
+      'render-diff',
       'render',
       'diff',
       'synthesize',

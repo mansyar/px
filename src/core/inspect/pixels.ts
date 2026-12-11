@@ -81,6 +81,67 @@ export interface InspectRegionResult {
 }
 
 /** One histogram bucket, keyed by the full RGBA tuple of its pixels. */
+export interface SurfaceDiffBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface SurfaceDiff {
+  equal: boolean;
+  total: number;
+  mismatched: number;
+  bounds: SurfaceDiffBounds | null;
+}
+
+/**
+ * Exact RGBA comparison of two same-sized surfaces, alpha included. Throws
+ * E_DIFF_SIZE when the dimensions differ — the same code `px diff` uses.
+ * Bounds are the tight rectangle around every differing pixel, or null when
+ * the surfaces are identical.
+ */
+export function diffSurfaces(a: PixelSurface, b: PixelSurface): SurfaceDiff {
+  if (a.width !== b.width || a.height !== b.height) {
+    throw new PxError(
+      'E_DIFF_SIZE',
+      `Surfaces are ${a.width}x${a.height} and ${b.width}x${b.height}`,
+    );
+  }
+  const total = a.width * a.height;
+  let mismatched = 0;
+  let minX = a.width;
+  let minY = a.height;
+  let maxX = -1;
+  let maxY = -1;
+  for (let index = 0; index < total; index += 1) {
+    const at = index * 4;
+    if (
+      a.rgba[at] !== b.rgba[at] ||
+      a.rgba[at + 1] !== b.rgba[at + 1] ||
+      a.rgba[at + 2] !== b.rgba[at + 2] ||
+      a.rgba[at + 3] !== b.rgba[at + 3]
+    ) {
+      mismatched += 1;
+      const x = index % a.width;
+      const y = (index - x) / a.width;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+  }
+  return {
+    equal: mismatched === 0,
+    total,
+    mismatched,
+    bounds:
+      mismatched === 0
+        ? null
+        : { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 },
+  };
+}
+
 export interface HistogramColor {
   index: number | null;
   hex: string | null;
