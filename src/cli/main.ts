@@ -108,6 +108,7 @@ function helpPayload(): Record<string, unknown> {
       '--sha256',
       '--streak',
       '--previous',
+      '--png',
     ],
     exit_codes: {
       '0': 'success',

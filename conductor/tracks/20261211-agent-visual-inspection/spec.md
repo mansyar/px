@@ -52,9 +52,9 @@ between these two renders?", or "how much of color C is in this rect?".
 | ID | Requirement | Priority |
 | --- | --- | --- |
 | FR-1 | Inspect a canvas-pixel rectangle: per-pixel indices/colors, coordinates, and counts as structured JSON | must |
-| FR-2 | Crop render: zoomed render of a region via existing export paths | must |
-| FR-3 | Render diff: changed-pixel map (coordinates, counts, bounding boxes) between two renders/images; identical inputs yield an empty diff; mismatched sizes are an error | must |
-| FR-4 | Color histogram: per-color counts for a region or a full render, structured JSON | must |
+| FR-2 | Crop: exact 1:1 region slice of the rendered canvas written as a PNG through the existing encoder | must |
+| FR-3 | Render diff: mismatched-pixel count and tight bounding box of differing pixels between a rendered frame and a PNG; identical inputs yield an empty diff (mismatched 0, bounds null); mismatched sizes are an error | must |
+| FR-4 | Color histogram: per-color counts (full RGBA; alpha-0 pixels coalesce into one transparent entry) for a region or a full render, structured JSON | must |
 | FR-5 | Inputs accept recipe-rendered output (frame/region-addressed) and PNG files; coordinates are canvas pixels, origin top-left | must |
 | FR-6 | Scripted task-scenario proof (find a wrong tile/pixel in a region; diff an edit) completed using only the new tools, recorded as verification evidence | must |
 

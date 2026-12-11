@@ -252,7 +252,7 @@ interface Bucket extends HistogramColor {
   b: number;
 }
 
-/** Deterministic bucket order: count desc, hex asc (null last), index asc (null last), RGB asc. */
+/** Deterministic bucket order: count desc, hex asc (null last), index asc (null last), RGB asc, alpha asc. */
 function compareBuckets(a: Bucket, b: Bucket): number {
   if (a.count !== b.count) {
     return b.count - a.count;
@@ -281,13 +281,19 @@ function compareBuckets(a: Bucket, b: Bucket): number {
   if (a.g !== b.g) {
     return a.g - b.g;
   }
-  return a.b - b.b;
+  if (a.b !== b.b) {
+    return a.b - b.b;
+  }
+  return a.alpha - b.alpha;
 }
 
 /**
  * Counts the exact colors of a validated rectangle, keyed by the full RGBA
  * tuple (so two same-hex pixels with different alpha stay separate), plus
- * transparent/painted tallies (transparent means alpha 0).
+ * transparent/painted tallies (transparent means alpha 0). Alpha-0 pixels
+ * coalesce into a single transparent bucket regardless of stored RGB (a
+ * foreign PNG can carry non-zero RGB under alpha 0, which the serialized
+ * entry cannot represent).
  */
 export function histogramRegion(surface: PixelSurface, rect: PixelRect): HistogramRegionResult {
   validateRect(surface, rect);
@@ -300,10 +306,18 @@ export function histogramRegion(surface: PixelSurface, rect: PixelRect): Histogr
       if (a === 0) {
         transparent += 1;
       }
-      const key = `${r},${g},${b},${a}`;
+      const key = a === 0 ? '0,0,0,0' : `${r},${g},${b},${a}`;
       const bucket = buckets.get(key);
       if (bucket === undefined) {
-        buckets.set(key, { index: pixel.index, hex: pixel.hex, alpha: a, count: 1, r, g, b });
+        buckets.set(key, {
+          index: pixel.index,
+          hex: pixel.hex,
+          alpha: a,
+          count: 1,
+          r: a === 0 ? 0 : r,
+          g: a === 0 ? 0 : g,
+          b: a === 0 ? 0 : b,
+        });
       } else {
         bucket.count += 1;
       }

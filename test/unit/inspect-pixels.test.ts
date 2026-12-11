@@ -166,18 +166,48 @@ describe('histogramRegion', () => {
     expect(result.colors).toEqual([{ index: 0, hex: '#ff0000', alpha: 255, count: 2 }]);
   });
 
-  it('keys PNG pixels by full RGBA with a null index, including partial alpha', () => {
+  it('keys PNG pixels by full RGBA with a null index, including partial alpha, and coalesces transparent pixels', () => {
+    // pngSurface holds two alpha-0 pixels with different stored RGB
+    // ([16,32,48,0] and [0,0,0,0]); they merge into one transparent entry.
     const result = histogramRegion(pngSurface(), { x: 0, y: 0, w: 2, h: 2 });
     expect(result).toEqual({
       total: 4,
       transparent: 2,
       painted: 2,
       colors: [
+        { index: null, hex: null, alpha: 0, count: 2 },
         { index: null, hex: '#102030', alpha: 255, count: 1 },
         { index: null, hex: '#c86432', alpha: 128, count: 1 },
-        { index: null, hex: null, alpha: 0, count: 1 },
-        { index: null, hex: null, alpha: 0, count: 1 },
       ],
     });
+  });
+
+  it('orders same-RGB buckets by alpha ascending regardless of scan order', () => {
+    const make = (
+      pixels: ReadonlyArray<readonly [number, number, number, number]>,
+    ): PixelSurface => ({ width: 2, height: 1, indices: null, rgba: rgbaOf(pixels) });
+    const expected = [
+      { index: null, hex: '#c86432', alpha: 128, count: 1 },
+      { index: null, hex: '#c86432', alpha: 255, count: 1 },
+    ];
+    const rect = { x: 0, y: 0, w: 2, h: 1 };
+    expect(
+      histogramRegion(
+        make([
+          [200, 100, 50, 255],
+          [200, 100, 50, 128],
+        ]),
+        rect,
+      ).colors,
+    ).toEqual(expected);
+    expect(
+      histogramRegion(
+        make([
+          [200, 100, 50, 128],
+          [200, 100, 50, 255],
+        ]),
+        rect,
+      ).colors,
+    ).toEqual(expected);
   });
 });

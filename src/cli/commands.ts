@@ -942,7 +942,7 @@ function resolvePixelSource(args: ParsedArgs, cwd: string): ResolvedPixels {
   if ((file === undefined) === (png === undefined)) {
     throw usageError(
       'Pass exactly one of --file or --png',
-      'inspect-pixels and histogram read either a recipe frame (--file <recipe.px.json> with --frame) or a rendered PNG (--png <image.png>), never both.',
+      'inspect-pixels, histogram, and crop read either a recipe frame (--file <recipe.px.json> with --frame) or a rendered PNG (--png <image.png>), never both.',
     );
   }
   if (png !== undefined) {

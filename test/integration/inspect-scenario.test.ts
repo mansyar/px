@@ -1,12 +1,14 @@
 /**
  * P3.T2 (FR-6, AC-5): scripted task-scenario proof driven through the MCP
- * surface with only the new inspection tools (px_render is render
- * infrastructure). A recipe paints a 2x2 green block at (2,2) where red
- * belongs, inside a solid 4x4 blue-bordered tile on an 8x8 canvas so the
- * paint is connected and px_render's lint gate passes. The agent locates
- * the wrong pixels, confirms the count by histogram, repaints the block
- * red, verifies the edit with render-diff, and sees the fixed tile large
- * via crop. Every step asserts exact pixels, counts and bounds.
+ * surface using only the new inspection tools. A recipe paints a 2x2 green
+ * block at (2,2) where red belongs, inside a solid 4x4 blue-bordered tile on
+ * an 8x8 canvas so the paint is connected. The agent produces the before
+ * image with a full-canvas px_crop (a new tool), locates the wrong pixels
+ * with px_inspect_pixels, confirms the count by histogram, repaints the block
+ * red, verifies the edit with render-diff, and sees the fixed tile large via
+ * crop. Recipe file writes are harness setup, not tool calls: every MCP tool
+ * call below is one of px_crop / px_inspect_pixels / px_histogram /
+ * px_render_diff. Every step asserts exact pixels, counts and bounds.
  */
 
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -104,8 +106,9 @@ describe('agent visual inspection scenario (P3.T2, FR-6/AC-5)', () => {
     // Step 1: the wrong recipe — green (slot c.1) where red belongs.
     writeFileSync(join(dir, 'wrong.px.json'), recipeText('c.1'));
 
-    // Step 2: render, then inspect the PNG over the full canvas.
-    mcpCall(dir, 'px_render', { file: 'wrong.px.json', out: 'before.png' });
+    // Step 2: crop the full canvas from the wrong recipe as the before PNG,
+    // then inspect that PNG over the full canvas.
+    mcpCall(dir, 'px_crop', { file: 'wrong.px.json', region: '0,0,8,8', out: 'before.png' });
     const firstInspect = mcpCall(dir, 'px_inspect_pixels', { png: 'before.png' });
     const pixels = firstInspect.payload.pixels as PixelEntry[];
     expect(pixels).toHaveLength(64);
