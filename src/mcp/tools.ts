@@ -43,6 +43,8 @@ export const MCP_TOOLS: readonly string[] = [
   'px_fix',
   'px_anchor',
   'px_inspect',
+  'px_inspect_pixels',
+  'px_histogram',
   'px_validate',
   'px_render',
   'px_diff',
@@ -298,6 +300,56 @@ export const TOOL_DEFINITIONS: Tool[] = [
         strict: STRICT,
       },
       ['file'],
+    ),
+  },
+  {
+    name: 'px_inspect_pixels',
+    description:
+      'Return the exact pixels of one rectangle of a recipe frame or a PNG: canvas coordinates, palette slot index (null for PNG), hex colour (null when transparent) and RGBA bytes, plus transparent/painted counts. Pass exactly one of file or png; region defaults to the full canvas and must lie fully inside it.',
+    inputSchema: schema(
+      {
+        file: FILE,
+        png: {
+          type: 'string',
+          description: 'PNG path, resolved against the server cwd. Alternative to file.',
+        },
+        frame: {
+          description:
+            'Recipe frame to read: 0 for the base frame, a logical index from 1, or an exact frame id. Defaults to 0. Ignored with png.',
+          anyOf: [{ type: 'string' }, { type: 'integer' }],
+        },
+        region: {
+          type: 'string',
+          description: 'One rectangle as x,y,w,h in canvas pixels. Omit for the full canvas.',
+        },
+        strict: STRICT,
+      },
+      [],
+    ),
+  },
+  {
+    name: 'px_histogram',
+    description:
+      'Count the exact colours of one rectangle of a recipe frame or a PNG, keyed by full RGBA with palette slot index (null for PNG), hex colour (null when transparent), alpha and count, ordered by count descending. Pass exactly one of file or png; region defaults to the full canvas and must lie fully inside it.',
+    inputSchema: schema(
+      {
+        file: FILE,
+        png: {
+          type: 'string',
+          description: 'PNG path, resolved against the server cwd. Alternative to file.',
+        },
+        frame: {
+          description:
+            'Recipe frame to read: 0 for the base frame, a logical index from 1, or an exact frame id. Defaults to 0. Ignored with png.',
+          anyOf: [{ type: 'string' }, { type: 'integer' }],
+        },
+        region: {
+          type: 'string',
+          description: 'One rectangle as x,y,w,h in canvas pixels. Omit for the full canvas.',
+        },
+        strict: STRICT,
+      },
+      [],
     ),
   },
   {
@@ -565,6 +617,22 @@ export function argvFor(tool: string, params: Params): string[] {
         argv.push('--region', str(regions) ?? '');
       }
       booleanFlag(argv, 'summary', params.summary);
+      break;
+    }
+    case 'px_inspect_pixels': {
+      argv.push('inspect-pixels');
+      flag(argv, 'file', file);
+      flag(argv, 'png', str(params.png));
+      flag(argv, 'frame', str(params.frame));
+      flag(argv, 'region', str(params.region));
+      break;
+    }
+    case 'px_histogram': {
+      argv.push('histogram');
+      flag(argv, 'file', file);
+      flag(argv, 'png', str(params.png));
+      flag(argv, 'frame', str(params.frame));
+      flag(argv, 'region', str(params.region));
       break;
     }
     case 'px_validate': {

@@ -173,6 +173,44 @@ const MAPPINGS: Mapping[] = [
   },
   { flag: 'summary', tool: 'px_inspect', params: { file: 'hero.px.json', summary: true } },
   {
+    flag: 'file',
+    tool: 'px_inspect_pixels',
+    params: { file: 'hero.px.json' },
+    value: 'hero.px.json',
+  },
+  { flag: 'png', tool: 'px_inspect_pixels', params: { png: 'hero.png' }, value: 'hero.png' },
+  {
+    flag: 'frame',
+    tool: 'px_inspect_pixels',
+    params: { file: 'hero.px.json', frame: 1 },
+    value: '1',
+  },
+  {
+    flag: 'region',
+    tool: 'px_inspect_pixels',
+    params: { file: 'hero.px.json', region: '0,0,2,2' },
+    value: '0,0,2,2',
+  },
+  {
+    flag: 'file',
+    tool: 'px_histogram',
+    params: { file: 'hero.px.json' },
+    value: 'hero.px.json',
+  },
+  { flag: 'png', tool: 'px_histogram', params: { png: 'hero.png' }, value: 'hero.png' },
+  {
+    flag: 'frame',
+    tool: 'px_histogram',
+    params: { file: 'hero.px.json', frame: 1 },
+    value: '1',
+  },
+  {
+    flag: 'region',
+    tool: 'px_histogram',
+    params: { file: 'hero.px.json', region: '0,0,2,2' },
+    value: '0,0,2,2',
+  },
+  {
     flag: 'debug',
     tool: 'px_render',
     params: { file: 'hero.px.json', out: 'hero.png', debug: true },
@@ -235,6 +273,8 @@ const MAPPINGS: Mapping[] = [
   { flag: 'strict', tool: 'px_edit', params: { file: 'hero.px.json', strict: true } },
   { flag: 'strict', tool: 'px_anchor', params: { file: 'hero.px.json', strict: true } },
   { flag: 'strict', tool: 'px_inspect', params: { file: 'hero.px.json', strict: true } },
+  { flag: 'strict', tool: 'px_inspect_pixels', params: { file: 'hero.px.json', strict: true } },
+  { flag: 'strict', tool: 'px_histogram', params: { file: 'hero.px.json', strict: true } },
   { flag: 'strict', tool: 'px_render', params: { file: 'hero.px.json', strict: true } },
   { flag: 'strict', tool: 'px_diff', params: { file: 'hero.px.json', strict: true } },
   { flag: 'strict', tool: 'px_critique', params: { file: 'hero.px.json', strict: true } },
@@ -360,7 +400,7 @@ const NOT_AGENT_FLAGS = new Set([
 describe('MCP flag reachability', () => {
   it('publishes twelve tools, each with a definition', () => {
     expect([...MCP_TOOLS].sort()).toEqual(TOOL_DEFINITIONS.map((tool) => tool.name).sort());
-    expect(MCP_TOOLS).toHaveLength(12);
+    expect(MCP_TOOLS).toHaveLength(14);
     expect(MCP_TOOLS).toContain('px_brief');
     expect(MCP_TOOLS).toContain('px_validate');
     expect(MCP_TOOLS).toContain('px_diff');

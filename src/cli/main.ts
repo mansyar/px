@@ -18,8 +18,10 @@ import {
   runEdit,
   runFix,
   runFrame,
+  runHistogram,
   runInit,
   runInspect,
+  runInspectPixels,
   runRender,
   runSynthesize,
   runValidate,
@@ -55,6 +57,8 @@ function helpPayload(): Record<string, unknown> {
       'px frame move --file <path> --frame <index|id> --to <index> [--out <path>]  # --to is zero-based within the declared frames',
       'px anchor --file <path> --name <anchor> --x n --y n [--out <path>]',
       'px inspect --file <path> [--region x,y,w,h]... [--summary]',
+      'px inspect-pixels (--file <path> [--frame index|id] | --png <path>) [--region x,y,w,h]',
+      'px histogram (--file <path> [--frame index|id] | --png <path>) [--region x,y,w,h]',
       'px render --file <path> --out <png> [--swap from=to]... [--debug [--backdrop hex|null]] [--export] [--html] [--gif] [--apng] [--blockout | --values n | --onion <index>]  # --export on a framed recipe also writes <stem>.sheet.png + <stem>.sheet.meta.json (with an additive timeline); --html also writes <stem>.html, an animated preview of every frame (a static recipe gets a one-frame player); --gif/--apng also write <stem>.gif/<stem>.apng, an infinitely looping animation of every frame (a static recipe gets a one-frame loop); views write a sibling PNG, never --out',
       'px diff --file <path> --against <png|sha256:hex> [--out <png>]',
       'px synthesize --file <path> --family <name> --from <hex> --steps n [--force]',
@@ -138,6 +142,10 @@ function dispatch(command: string, args: ParsedArgs, cwd: string): Record<string
       return runAnchor(args, cwd);
     case 'inspect':
       return runInspect(args, cwd);
+    case 'inspect-pixels':
+      return runInspectPixels(args, cwd);
+    case 'histogram':
+      return runHistogram(args, cwd);
     case 'render':
       return runRender(args, cwd);
     case 'diff':

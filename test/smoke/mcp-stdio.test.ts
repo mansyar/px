@@ -61,7 +61,7 @@ afterAll(async () => {
 });
 
 describe('px-mcp over stdio', () => {
-  it('completes the initialize handshake and lists twelve tools', async () => {
+  it('completes the initialize handshake and lists fourteen tools', async () => {
     expect(client.getServerVersion()?.name).toBe('px');
     const listed = await client.listTools();
     const names = listed.tools.map((tool) => tool.name).sort();
@@ -77,8 +77,10 @@ describe('px-mcp over stdio', () => {
       'px_edit',
       'px_fix',
       'px_frame',
+      'px_histogram',
       'px_init',
       'px_inspect',
+      'px_inspect_pixels',
       'px_render',
       'px_validate',
     ]);

@@ -22,6 +22,12 @@ import {
 } from '../core/design.js';
 import { diffRgba } from '../core/diff.js';
 import { causeMessage, PxError, type PxWarning } from '../core/errors.js';
+import {
+  histogramRegion,
+  inspectRegion,
+  type PixelRect,
+  type PixelSurface,
+} from '../core/inspect/pixels.js';
 import type { CleanupReport } from '../core/ops/index.js';
 import {
   buildSlotRoles,
@@ -910,6 +916,141 @@ export function runInspect(args: ParsedArgs, cwd: string): Record<string, unknow
   const allWarnings = [...warnings, ...compiled.warnings];
   if (allWarnings.length > 0) {
     payload.warnings = allWarnings;
+  }
+  return payload;
+}
+
+/** The exact canvas pixels one read-back verb inspects, plus how it was reached. */
+interface ResolvedPixels {
+  surface: PixelSurface;
+  source: Record<string, unknown>;
+  warnings: PxWarning[];
+}
+
+/**
+ * Resolves the single pixel source of the inspect-pixels and histogram verbs:
+ * either --file <recipe> with an optional --frame (0 is the base frame,
+ * 1..n the declared frames in order, an exact id otherwise), or --png <path>
+ * decoded with the same strict reader diff uses. Both or neither is E_USAGE.
+ * Shaped so later read-back verbs (for example a pixel diff) can reuse it.
+ */
+function resolvePixelSource(args: ParsedArgs, cwd: string): ResolvedPixels {
+  const file = presentFlag(args.file);
+  const png = args.png === '' ? undefined : args.png;
+  if ((file === undefined) === (png === undefined)) {
+    throw usageError(
+      'Pass exactly one of --file or --png',
+      'inspect-pixels and histogram read either a recipe frame (--file <recipe.px.json> with --frame) or a rendered PNG (--png <image.png>), never both.',
+    );
+  }
+  if (png !== undefined) {
+    const target = resolve(cwd, png);
+    let bytes: Uint8Array;
+    try {
+      bytes = new Uint8Array(readFileSync(target));
+    } catch (error) {
+      throw new PxError(
+        'E_FILE_NOT_FOUND',
+        `Cannot read PNG ${png}: ${causeMessage(error)}`,
+        'Check the path passed to --png; it is resolved against the working directory.',
+      );
+    }
+    const decoded = decodePng(bytes);
+    return {
+      surface: { width: decoded.width, height: decoded.height, indices: null, rgba: decoded.rgba },
+      source: { kind: 'png', path: png },
+      warnings: [],
+    };
+  }
+  const filePath = file as string;
+  const { recipe, warnings } = readSource(resolve(cwd, filePath), filePath);
+  const selector = args.frame === undefined ? 0 : frameSelector(args.frame, 'frame', recipe);
+  const frames = compileRecipeFrames(recipe);
+  const chosen =
+    typeof selector === 'number'
+      ? frames.find((frame) => frame.index === selector)
+      : frames.find((frame) => frame.id === selector);
+  if (chosen === undefined) {
+    throw usageError(
+      `No frame ${JSON.stringify(args.frame ?? '0')} in ${filePath}`,
+      'Address frame 0 for the base frame, a logical index from 1 for declared frames, or an exact declared frame id.',
+    );
+  }
+  const compiled = chosen.compiled;
+  return {
+    surface: {
+      width: compiled.width,
+      height: compiled.height,
+      indices: Int32Array.from(compiled.flattened),
+      rgba: rasterizeSlots(compiled.flattened, compiled.width, compiled.height, compiled.slots),
+    },
+    source: {
+      kind: 'recipe',
+      file: filePath,
+      frame: chosen.index,
+      ...(chosen.id === undefined ? {} : { frame_id: chosen.id }),
+    },
+    warnings: mergeWarnings(warnings, compiled.warnings),
+  };
+}
+
+/** Small helper so an empty-string flag value reads the same as an omitted one. */
+function presentFlag(value: string | undefined): string | undefined {
+  return value === '' ? undefined : value;
+}
+
+/**
+ * The single --region of a pixel read-back verb, or the full canvas when
+ * omitted. parseRegionFlag enforces the ERROR out-of-bounds policy (the core
+ * validates again before reading); more than one region is a usage error.
+ */
+function pixelRect(args: ParsedArgs, surface: PixelSurface): PixelRect {
+  if (args.regions.length === 0) {
+    return { x: 0, y: 0, w: surface.width, h: surface.height };
+  }
+  if (args.regions.length > 1) {
+    throw usageError(
+      'Pass at most one --region',
+      'inspect-pixels and histogram read one rectangle: --region x,y,w,h.',
+    );
+  }
+  return parseRegionFlag(args.regions[0] as string, surface.width, surface.height);
+}
+
+/** Exact pixels of one recipe frame or PNG rectangle; see resolvePixelSource. */
+export function runInspectPixels(args: ParsedArgs, cwd: string): Record<string, unknown> {
+  const { surface, source, warnings } = resolvePixelSource(args, cwd);
+  const rect = pixelRect(args, surface);
+  const result = inspectRegion(surface, rect);
+  const payload: Record<string, unknown> = {
+    source,
+    canvas: { width: surface.width, height: surface.height },
+    rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h },
+    pixels: result.pixels,
+    counts: result.counts,
+  };
+  if (warnings.length > 0) {
+    payload.warnings = warnings;
+  }
+  return payload;
+}
+
+/** Exact color counts of one recipe frame or PNG rectangle; see resolvePixelSource. */
+export function runHistogram(args: ParsedArgs, cwd: string): Record<string, unknown> {
+  const { surface, source, warnings } = resolvePixelSource(args, cwd);
+  const rect = pixelRect(args, surface);
+  const result = histogramRegion(surface, rect);
+  const payload: Record<string, unknown> = {
+    source,
+    canvas: { width: surface.width, height: surface.height },
+    rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h },
+    total: result.total,
+    transparent: result.transparent,
+    painted: result.painted,
+    colors: result.colors,
+  };
+  if (warnings.length > 0) {
+    payload.warnings = warnings;
   }
   return payload;
 }

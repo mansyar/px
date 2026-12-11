@@ -1,0 +1,246 @@
+/**
+ * Pure pixel read-back for the inspect-pixels and histogram verbs.
+ *
+ * A PixelSurface is the exact canvas a recipe frame or a PNG decodes to:
+ * row-major RGBA bytes plus, for recipe sources, the palette slot index of
+ * every pixel (-1 transparent). PNG sources carry no slot table, so their
+ * index is null. This module never touches the filesystem or a CLI/MCP layer;
+ * callers build the surface and pass rectangles in canvas-pixel coordinates
+ * with the origin at the top-left.
+ *
+ * Out-of-bounds policy: ERROR, never clamping. Any rectangle that is not
+ * fully inside the canvas is rejected with E_BAD_PARAM before a single pixel
+ * is read, mirroring parseRegionFlag in the CLI. A caller that asks for
+ * pixels outside the canvas has made a mistake worth surfacing, not silently
+ * rewriting into a smaller rectangle whose coordinates would lie.
+ *
+ * JSON shapes (documented here because the CLI and MCP payloads mirror them):
+ *
+ * inspectRegion returns:
+ *   {
+ *     pixels: [{ x, y, index, hex, rgba: [r, g, b, a] }],   // row-major
+ *     counts: { pixels, transparent, painted },
+ *   }
+ *   index is the palette slot, -1 for transparent recipe pixels, or null for
+ *   PNG pixels. hex is lowercase '#rrggbb' from the RGB bytes and is null
+ *   exactly when alpha is 0.
+ *
+ * histogramRegion returns:
+ *   {
+ *     total, transparent, painted,
+ *     colors: [{ index, hex, alpha, count }],   // keyed by full RGBA
+ *   }
+ *   Ordered by count descending, then hex ascending with the transparent
+ *   (null hex) entry last, then index ascending (null last), then RGB
+ *   ascending, so the output is fully deterministic. The transparent entry
+ *   appears only when its count is greater than 0.
+ */
+
+import { PxError } from '../errors.js';
+
+/** An axis-aligned rectangle in canvas-pixel coordinates, origin top-left. */
+export interface PixelRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * The exact canvas pixels of one recipe frame or one PNG.
+ * `rgba` has width*height*4 bytes in row-major order; `indices` has
+ * width*height slot indices for recipe sources and is null for PNG sources.
+ */
+export interface PixelSurface {
+  width: number;
+  height: number;
+  indices: Int32Array | null;
+  rgba: Uint8Array;
+}
+
+/** One inspected pixel. `hex` is null exactly when alpha is 0. */
+export interface InspectedPixel {
+  x: number;
+  y: number;
+  index: number | null;
+  hex: string | null;
+  rgba: [number, number, number, number];
+}
+
+/** Pixel tallies for one inspected rectangle. */
+export interface InspectCounts {
+  pixels: number;
+  transparent: number;
+  painted: number;
+}
+
+/** The inspectRegion result: exact pixels plus their tallies. */
+export interface InspectRegionResult {
+  pixels: InspectedPixel[];
+  counts: InspectCounts;
+}
+
+/** One histogram bucket, keyed by the full RGBA tuple of its pixels. */
+export interface HistogramColor {
+  index: number | null;
+  hex: string | null;
+  alpha: number;
+  count: number;
+}
+
+/** The histogramRegion result: exact buckets plus their tallies. */
+export interface HistogramRegionResult {
+  total: number;
+  transparent: number;
+  painted: number;
+  colors: HistogramColor[];
+}
+
+const HEX_DIGITS = '0123456789abcdef';
+
+/** Lowercase '#rrggbb' for one RGB triple. */
+function hexOf(r: number, g: number, b: number): string {
+  const pair = (value: number): string => HEX_DIGITS[(value >> 4) & 15] + HEX_DIGITS[value & 15];
+  return `#${pair(r)}${pair(g)}${pair(b)}`;
+}
+
+/**
+ * Validates a rectangle against a surface. Throws E_BAD_PARAM for any rect
+ * that is not fully inside the canvas (the ERROR policy above); integrality
+ * is already guaranteed by the CLI flag parser, and this checks it again so
+ * the pure core is safe for direct callers.
+ */
+export function validateRect(surface: PixelSurface, rect: PixelRect): void {
+  const { x, y, w, h } = rect;
+  const inside =
+    Number.isInteger(x) &&
+    Number.isInteger(y) &&
+    Number.isInteger(w) &&
+    Number.isInteger(h) &&
+    w >= 1 &&
+    h >= 1 &&
+    x >= 0 &&
+    y >= 0 &&
+    x + w <= surface.width &&
+    y + h <= surface.height;
+  if (!inside) {
+    throw new PxError(
+      'E_BAD_PARAM',
+      `Region ${x},${y},${w},${h} is not inside the ${surface.width}x${surface.height} canvas`,
+    );
+  }
+}
+
+/** Reads one pixel at canvas coordinates (x, y); callers have validated the rect. */
+function pixelAt(surface: PixelSurface, x: number, y: number): InspectedPixel {
+  const at = y * surface.width + x;
+  const offset = at * 4;
+  const r = surface.rgba[offset] ?? 0;
+  const g = surface.rgba[offset + 1] ?? 0;
+  const b = surface.rgba[offset + 2] ?? 0;
+  const a = surface.rgba[offset + 3] ?? 0;
+  return {
+    x,
+    y,
+    index: surface.indices === null ? null : (surface.indices[at] ?? -1),
+    hex: a === 0 ? null : hexOf(r, g, b),
+    rgba: [r, g, b, a],
+  };
+}
+
+/**
+ * Returns the exact pixels of a validated rectangle in row-major order with
+ * canvas coordinates, plus transparent/painted tallies (transparent means
+ * alpha 0).
+ */
+export function inspectRegion(surface: PixelSurface, rect: PixelRect): InspectRegionResult {
+  validateRect(surface, rect);
+  const pixels: InspectedPixel[] = [];
+  let transparent = 0;
+  for (let y = rect.y; y < rect.y + rect.h; y += 1) {
+    for (let x = rect.x; x < rect.x + rect.w; x += 1) {
+      const pixel = pixelAt(surface, x, y);
+      if (pixel.rgba[3] === 0) {
+        transparent += 1;
+      }
+      pixels.push(pixel);
+    }
+  }
+  return {
+    pixels,
+    counts: { pixels: pixels.length, transparent, painted: pixels.length - transparent },
+  };
+}
+
+interface Bucket extends HistogramColor {
+  r: number;
+  g: number;
+  b: number;
+}
+
+/** Deterministic bucket order: count desc, hex asc (null last), index asc (null last), RGB asc. */
+function compareBuckets(a: Bucket, b: Bucket): number {
+  if (a.count !== b.count) {
+    return b.count - a.count;
+  }
+  if (a.hex !== b.hex) {
+    if (a.hex === null) {
+      return 1;
+    }
+    if (b.hex === null) {
+      return -1;
+    }
+    return a.hex < b.hex ? -1 : 1;
+  }
+  if (a.index !== b.index) {
+    if (a.index === null) {
+      return 1;
+    }
+    if (b.index === null) {
+      return -1;
+    }
+    return a.index - b.index;
+  }
+  if (a.r !== b.r) {
+    return a.r - b.r;
+  }
+  if (a.g !== b.g) {
+    return a.g - b.g;
+  }
+  return a.b - b.b;
+}
+
+/**
+ * Counts the exact colors of a validated rectangle, keyed by the full RGBA
+ * tuple (so two same-hex pixels with different alpha stay separate), plus
+ * transparent/painted tallies (transparent means alpha 0).
+ */
+export function histogramRegion(surface: PixelSurface, rect: PixelRect): HistogramRegionResult {
+  validateRect(surface, rect);
+  const buckets = new Map<string, Bucket>();
+  let transparent = 0;
+  for (let y = rect.y; y < rect.y + rect.h; y += 1) {
+    for (let x = rect.x; x < rect.x + rect.w; x += 1) {
+      const pixel = pixelAt(surface, x, y);
+      const [r, g, b, a] = pixel.rgba;
+      if (a === 0) {
+        transparent += 1;
+      }
+      const key = `${r},${g},${b},${a}`;
+      const bucket = buckets.get(key);
+      if (bucket === undefined) {
+        buckets.set(key, { index: pixel.index, hex: pixel.hex, alpha: a, count: 1, r, g, b });
+      } else {
+        bucket.count += 1;
+      }
+    }
+  }
+  // A transparent bucket exists only when at least one transparent pixel was
+  // seen, so the "include transparent only if count > 0" rule holds by
+  // construction rather than by filtering here.
+  const colors: HistogramColor[] = [...buckets.values()]
+    .sort(compareBuckets)
+    .map(({ index, hex, alpha, count }) => ({ index, hex, alpha, count }));
+  const total = rect.w * rect.h;
+  return { total, transparent, painted: total - transparent, colors };
+}
