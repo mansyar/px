@@ -80,7 +80,10 @@ export interface InspectRegionResult {
   counts: InspectCounts;
 }
 
-/** One histogram bucket, keyed by the full RGBA tuple of its pixels. */
+/**
+ * Tight rectangle around every differing pixel of a diffed pair: `x`/`y` are
+ * the top-left canvas coordinates and `width`/`height` are the spans.
+ */
 export interface SurfaceDiffBounds {
   x: number;
   y: number;
@@ -88,6 +91,11 @@ export interface SurfaceDiffBounds {
   height: number;
 }
 
+/**
+ * The diffSurfaces result, surfaced by `px render-diff` / `px_render_diff`
+ * as `{ equal, total, mismatched, bounds }`: `bounds` is null exactly when
+ * `equal` is true.
+ */
 export interface SurfaceDiff {
   equal: boolean;
   total: number;
@@ -142,6 +150,11 @@ export function diffSurfaces(a: PixelSurface, b: PixelSurface): SurfaceDiff {
   };
 }
 
+/**
+ * One histogram bucket, keyed by the full RGBA tuple of its pixels. `index`
+ * and `hex` are null for PNG sources (which carry no palette slot); `alpha`
+ * is the bucket's alpha channel.
+ */
 export interface HistogramColor {
   index: number | null;
   hex: string | null;
