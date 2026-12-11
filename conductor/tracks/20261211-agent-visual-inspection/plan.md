@@ -32,11 +32,14 @@
 - **Covers:** FR-2, FR-3, FR-5, AC-2, AC-3
 - **Touches:** `src/core/inspect/**`, `src/mcp/**`, `test/**/inspect*`
 - **Verification:** `pnpm verify`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P2.T1: Crop render via existing export paths (crop == full-render slice)** — covers: FR-2
-- [ ] **P2.T2: Render diff (changed pixels, counts, bounding boxes; size-mismatch error; empty diff for identical inputs)** — covers: FR-3
-- [ ] **P2.T3: MCP verbs for crop + diff** — covers: FR-2, FR-3
+- [x] **P2.T1: Crop render via existing export paths (crop == full-render slice)** — covers: FR-2
+  - Commits: e5c43c9
+- [x] **P2.T2: Render diff (changed pixels, counts, bounding boxes; size-mismatch error; empty diff for identical inputs)** — covers: FR-3
+  - Commits: e5c43c9
+- [x] **P2.T3: MCP verbs for crop + diff** — covers: FR-2, FR-3
+  - Commits: e5c43c9
 
 ## Phase 3: CLI Verbs + Scenario Proof + Audits
 
@@ -45,7 +48,7 @@
 - **Covers:** FR-6, AC-5, AC-6, NFR-1, NFR-2, NFR-3 (completion)
 - **Touches:** `src/cli/**` (verb registration), `test/**`, verification evidence
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P3.T1: CLI verbs for all four operations (inspect, crop, diff, histogram)** — covers: FR-1..FR-5
 - [ ] **P3.T2: Scripted task-scenario proof (wrong-tile locate + edit diff, new tools only)** — covers: FR-6, AC-5
