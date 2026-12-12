@@ -1,0 +1,53 @@
+{
+  "asset": "shore",
+  "v": 1,
+  "calls": [
+    {
+      "verb": "anchor",
+      "argv": [
+        "anchor",
+        "--file",
+        "test/art/shore/shore.px.json",
+        "--name",
+        "sand_center",
+        "--x",
+        "56",
+        "--y",
+        "40"
+      ]
+    },
+    {
+      "verb": "anchor",
+      "argv": [
+        "anchor",
+        "--file",
+        "test/art/shore/shore.px.json",
+        "--name",
+        "grass_origin",
+        "--x",
+        "8",
+        "--y",
+        "8"
+      ]
+    },
+    {
+      "verb": "validate",
+      "argv": [
+        "validate",
+        "--file",
+        "test/art/shore/shore.px.json"
+      ]
+    },
+    {
+      "verb": "render",
+      "argv": [
+        "render",
+        "--file",
+        "test/art/shore/shore.px.json",
+        "--out",
+        ".conductor/evidence/art/shore.png",
+        "--strict"
+      ]
+    }
+  ]
+}

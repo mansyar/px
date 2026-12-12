@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Rubric scorer for the seven authored assets.
+ * Rubric scorer for the nine authored assets (seven scored; `meadow`/`shore` await a future human scoring pass).
  *
  * This script is the *only* thing in the repository that talks to an image model.
  * It is never imported by the engine or by the test suite, and CI never runs it.
@@ -189,7 +189,17 @@ export const ANCHORS = {
   },
 };
 
-const ASSETS = ['potion', 'sword', 'humanoid', 'chest', 'character', 'prop', 'scene'];
+const ASSETS = [
+  'potion',
+  'sword',
+  'humanoid',
+  'chest',
+  'character',
+  'prop',
+  'scene',
+  'meadow',
+  'shore',
+];
 const PASSES = ['A', 'B'];
 
 /**
@@ -427,6 +437,13 @@ async function main() {
     usage('--pass must be A or B (1 and 2 are accepted as aliases)');
   }
 
+  if (options.dryRun) {
+    process.stdout.write(
+      `${options.asset} pass ${options.pass}: (dry run: nothing written to ${SCORES})\n`,
+    );
+    return;
+  }
+
   const credentials = resolveCredentials();
   const apiKey = process.env.PX_RUBRIC_API_KEY ?? credentials.apiKey;
   if (!apiKey) {
@@ -450,7 +467,7 @@ async function main() {
   const { record, entry: assetEntry } = readRecord(
     options.asset,
     /** @type {string} */ (options.pass),
-    options.replace || options.dryRun,
+    options.replace,
   );
 
   const response = await fetch(endpoint, {
@@ -545,11 +562,6 @@ async function main() {
   const line = `${options.asset} pass ${options.pass} (${model}): ${CRITERIA.map(
     (criterion, index) => `${criterion}=${values[index]}`,
   ).join(' ')}`;
-
-  if (options.dryRun) {
-    process.stdout.write(`${line}\n(dry run: nothing written to ${SCORES})\n`);
-    return;
-  }
 
   assetEntry.passes = assetEntry.passes
     .filter((previous) => previous.pass !== options.pass)

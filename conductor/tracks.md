@@ -62,4 +62,5 @@
 - [x] **Track: Personal Runbook** — [20261210-personal-runbook](./archive/20261210-personal-runbook/index.md) — chore — low
 - [x] **Track: Product Realignment** — [20261210-product-realignment](./archive/20261210-product-realignment/index.md) — chore — low
 - [x] **Track: Tilemap Authoring and Auto-Tiling** - [20261211-tilemap-authoring](./archive/20261211-tilemap-authoring/index.md) - feature - medium - *PR #34, v1.5 tilemap + auto-tiling; verify 1273/1273*
-- [x] **Track: Agent Visual Inspection** — [20261211-agent-visual-inspection](./archive/20261211-agent-visual-inspection/index.md) — feature — medium
+- [x] **Track: Agent Visual Inspection** - [20261211-agent-visual-inspection](./archive/20261211-agent-visual-inspection/index.md) - feature - medium
+- [x] **Track: Tilemap Rubric Coverage** - [20261212-tilemap-rubric-coverage](./archive/20261212-tilemap-rubric-coverage/index.md) - feature - medium
