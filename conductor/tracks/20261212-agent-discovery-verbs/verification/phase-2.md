@@ -103,6 +103,18 @@ fixture declares only the two prototype-owning parts (a declared part owning no 
 - `conductor/tech-stack.md` — dated note (2026-12-12, agent discovery verbs): `catalog`/`px_catalog`, 16 → 17 tools, `src/core/inspect/catalog.ts`, pinned semantics, 148 files / 1362 tests, no dependency/schema/golden change
 - `conductor/tracks/20261212-agent-discovery-verbs/verification/phase-1.md` — pinned Phase 1 semantics (contract)
 
+## Primary verification
+
+- Guard: `phase_guard.py --phase 2 --phase-base 1fa0420...` → squash allowed,
+  tree clean, no outside-Touches files. The guard's generic state-file list
+  flags `conductor/tech-stack.md`; accepted because the plan's Phase 2
+  Touches explicitly include it (docs-sync task P2.T3).
+- Independent `pnpm verify` → exit 0 (148 files / 1362 tests passed, build
+  clean, 1 pre-existing biome warning untouched).
+- Independent additive audit: `git diff f1233d3..HEAD -- test/art/scores.json
+  test/goldens` empty (byte-unchanged across the whole track).
+- Accepted by primary; squashed to single phase commit `fcd84ec`.
+
 ## Deviations
 
 - No `src/cli/**` change was needed: the Phase 1 CLI verb was already at parity; P2.T1 is

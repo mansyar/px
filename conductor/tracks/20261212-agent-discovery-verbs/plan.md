@@ -33,18 +33,15 @@
 - **Covers:** FR-2, FR-6, AC-2, AC-5, AC-6, NFR-1, NFR-2, NFR-3
 - **Touches:** `src/cli/**`, `test/**`, `conductor/tech-stack.md`
 - **Verification:** `pnpm verify`
-- **Status:** in_progress
+- **Status:** verified
 
-- [ ] **P2.T1: CLI mirror subcommand** — covers: FR-2
-- [ ] **P2.T2: Additive + determinism audits** — covers: FR-6, NFR-1, NFR-2
-- [ ] **P2.T3: Task-scenario proof + docs sync** — covers: AC-6, NFR-3
+- [x] **P2.T1: CLI mirror subcommand** — covers: FR-2
+- [x] **P2.T2: Additive + determinism audits** — covers: FR-6, NFR-1, NFR-2
+- [x] **P2.T3: Task-scenario proof + docs sync** — covers: AC-6, NFR-3
 
-<!--
-The primary appends after acceptance:
 **Result:** verified
-**Checkpoint:** <short-sha>
+**Checkpoint:** fcd84ec
 **Evidence:** conductor/tracks/20261212-agent-discovery-verbs/verification/phase-2.md
--->
 
 <!--
 Review fixes are appended by `conductor-review` as:
