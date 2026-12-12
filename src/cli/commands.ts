@@ -26,12 +26,13 @@ import { CATALOG_KINDS, catalogEntries } from '../core/inspect/catalog.js';
 import { cropSurfaceRgba } from '../core/inspect/crop.js';
 import {
   diffSurfaces,
+  diffSurfacesRegion,
   histogramRegion,
   inspectRegion,
   type PixelRect,
   type PixelSurface,
 } from '../core/inspect/pixels.js';
-import { inspectTileCell, type TileCellQuery } from '../core/inspect/tile.js';
+import { inspectTileCell, resolveTileCellScope, type TileCellQuery } from '../core/inspect/tile.js';
 import type { CleanupReport } from '../core/ops/index.js';
 import {
   buildSlotRoles,
@@ -1079,6 +1080,55 @@ function tileNumberFlag(value: string): number {
 }
 
 /**
+ * The tile usage shape of the histogram/crop/render-diff verbs: a half pair
+ * and a lone --sub-rect are E_USAGE before anything else, mirroring the
+ * inspect-pixels tile branch and the Phase-1 MCP ordering.
+ */
+function tileFlagShape(args: ParsedArgs): { active: boolean; subRectText: string | undefined } {
+  const hasCol = args.tileCol !== undefined;
+  const hasRow = args.tileRow !== undefined;
+  const subRectText = presentFlag(args.subRect);
+  if (hasCol !== hasRow) {
+    throw usageError(
+      'Pass tile_col and tile_row together',
+      'Tile addressing needs both coordinates: tile_col for the column and tile_row for the row.',
+    );
+  }
+  if (!hasCol && subRectText !== undefined) {
+    throw usageError(
+      'sub_rect requires tile_col and tile_row',
+      'Address a tile cell with tile_col and tile_row before narrowing it with sub_rect.',
+    );
+  }
+  return { active: hasCol, subRectText };
+}
+
+/** Tile addressing excludes --region entirely; the two are never merged. */
+function assertTileRegionExclusive(args: ParsedArgs): void {
+  if (args.regions.length > 0) {
+    throw usageError(
+      'Pass either region or tile addressing, not both',
+      'Use region for a canvas rectangle, or tile_col/tile_row (plus optional sub_rect) for one tile cell.',
+    );
+  }
+}
+
+/** The canvas scope rect of the addressed cell, resolved by the shared core. */
+function tileScopeRect(
+  args: ParsedArgs,
+  recipe: Recipe,
+  subRect: PixelRect | undefined,
+): PixelRect {
+  const query: TileCellQuery = {
+    layer: presentFlag(args.layer),
+    col: tileNumberFlag(args.tileCol as string),
+    row: tileNumberFlag(args.tileRow as string),
+    ...(subRect === undefined ? {} : { subRect }),
+  };
+  return resolveTileCellScope(recipe, query).rect;
+}
+
+/**
  * Exact pixels of one recipe frame or PNG rectangle; see resolvePixelSource.
  * With --tile-col/--tile-row the query is tile-addressed instead: usage-shape
  * errors, the PNG refusal, and sub-rect parsing happen before any source is
@@ -1167,8 +1217,57 @@ export function runInspectPixels(args: ParsedArgs, cwd: string): Record<string, 
   return payload;
 }
 
-/** Exact color counts of one recipe frame or PNG rectangle; see resolvePixelSource. */
+/**
+ * Exact color counts of one recipe frame or PNG rectangle; see resolvePixelSource.
+ * Tile-addressed (--tile-col/--tile-row) it counts only the addressed cell:
+ * usage shape first, then the exactly-one source shape and the PNG refusal,
+ * then sub-rect parsing, recipe resolution, and the shared core scope.
+ */
 export function runHistogram(args: ParsedArgs, cwd: string): Record<string, unknown> {
+  const shape = tileFlagShape(args);
+  if (shape.active) {
+    assertTileRegionExclusive(args);
+    const file = presentFlag(args.file);
+    const png = args.png === '' ? undefined : args.png;
+    if ((file === undefined) === (png === undefined)) {
+      throw usageError(
+        'Pass exactly one of --file or --png',
+        'inspect-pixels, histogram, and crop read either a recipe frame (--file <recipe.px.json> with --frame) or a rendered PNG (--png <image.png>), never both.',
+      );
+    }
+    if (png !== undefined) {
+      throw new PxError(
+        'E_BAD_PARAM',
+        'Tile addressing requires a recipe tilemap layer; a PNG has no tilemap',
+        'Point tile_col/tile_row at a recipe file (--file) whose tilemap declares the cell, or read the PNG with region.',
+      );
+    }
+    const subRect =
+      shape.subRectText === undefined ? undefined : parseSubRectFlag(shape.subRectText);
+    const { surface, source, warnings, recipe } = resolvePixelSource(args, cwd);
+    if (recipe === undefined) {
+      throw new PxError(
+        'E_BAD_PARAM',
+        'Tile addressing requires a recipe tilemap layer; a PNG has no tilemap',
+        'Point tile_col/tile_row at a recipe file (--file) whose tilemap declares the cell, or read the PNG with region.',
+      );
+    }
+    const rect = tileScopeRect(args, recipe, subRect);
+    const result = histogramRegion(surface, rect);
+    const payload: Record<string, unknown> = {
+      source,
+      canvas: { width: surface.width, height: surface.height },
+      rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h },
+      total: result.total,
+      transparent: result.transparent,
+      painted: result.painted,
+      colors: result.colors,
+    };
+    if (warnings.length > 0) {
+      payload.warnings = warnings;
+    }
+    return payload;
+  }
   const { surface, source, warnings } = resolvePixelSource(args, cwd);
   const rect = pixelRect(args, surface);
   const result = histogramRegion(surface, rect);
@@ -1189,11 +1288,65 @@ export function runHistogram(args: ParsedArgs, cwd: string): Record<string, unkn
 
 /**
  * Writes an exact PNG crop of one recipe frame or PNG rectangle. --region and
- * --out are required (E_USAGE when missing); the rect itself is validated by
+ * --out are required (E_USAGE when missing) — or tile addressing with --out;
+ * the rect itself is validated by
  * parseRegionFlag and again by cropSurfaceRgba, so out-of-bounds is an
  * E_BAD_PARAM error and is never clamped.
  */
 export function runCrop(args: ParsedArgs, cwd: string): Record<string, unknown> {
+  const shape = tileFlagShape(args);
+  if (shape.active) {
+    assertTileRegionExclusive(args);
+    const out = presentFlag(args.out);
+    if (out === undefined) {
+      throw usageError(
+        'Missing --out',
+        'crop writes a new PNG: pass --out <crop.png> alongside --region x,y,w,h.',
+      );
+    }
+    const file = presentFlag(args.file);
+    const png = args.png === '' ? undefined : args.png;
+    if ((file === undefined) === (png === undefined)) {
+      throw usageError(
+        'Pass exactly one of --file or --png',
+        'inspect-pixels, histogram, and crop read either a recipe frame (--file <recipe.px.json> with --frame) or a rendered PNG (--png <image.png>), never both.',
+      );
+    }
+    if (png !== undefined) {
+      throw new PxError(
+        'E_BAD_PARAM',
+        'Tile addressing requires a recipe tilemap layer; a PNG has no tilemap',
+        'Point tile_col/tile_row at a recipe file (--file) whose tilemap declares the cell, or read the PNG with region.',
+      );
+    }
+    const subRect =
+      shape.subRectText === undefined ? undefined : parseSubRectFlag(shape.subRectText);
+    const { surface, source, warnings, recipe } = resolvePixelSource(args, cwd);
+    if (recipe === undefined) {
+      throw new PxError(
+        'E_BAD_PARAM',
+        'Tile addressing requires a recipe tilemap layer; a PNG has no tilemap',
+        'Point tile_col/tile_row at a recipe file (--file) whose tilemap declares the cell, or read the PNG with region.',
+      );
+    }
+    const rect = tileScopeRect(args, recipe, subRect);
+    const cropped = cropSurfaceRgba(surface, rect);
+    const pngBytes = encodePng(cropped.width, cropped.height, cropped.rgba);
+    writeOut(resolve(cwd, out), pngBytes);
+    const payload: Record<string, unknown> = {
+      source,
+      canvas: { width: surface.width, height: surface.height },
+      rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h },
+      out,
+      width: cropped.width,
+      height: cropped.height,
+      bytes: pngBytes.length,
+    };
+    if (warnings.length > 0) {
+      payload.warnings = warnings;
+    }
+    return payload;
+  }
   const out = presentFlag(args.out);
   if (out === undefined) {
     throw usageError(
@@ -1240,6 +1393,10 @@ export function runCrop(args: ParsedArgs, cwd: string): Record<string, unknown> 
  * missing); a size mismatch surfaces as E_DIFF_SIZE from diffSurfaces.
  */
 export function runRenderDiff(args: ParsedArgs, cwd: string): Record<string, unknown> {
+  const shape = tileFlagShape(args);
+  if (shape.active) {
+    assertTileRegionExclusive(args);
+  }
   const file = presentFlag(args.file);
   if (file === undefined) {
     throw usageError(
@@ -1253,6 +1410,35 @@ export function runRenderDiff(args: ParsedArgs, cwd: string): Record<string, unk
       'Missing --png',
       'render-diff compares against a rendered PNG: pass --png <image.png>.',
     );
+  }
+  if (shape.active) {
+    const subRect =
+      shape.subRectText === undefined ? undefined : parseSubRectFlag(shape.subRectText);
+    const rendered = resolveRecipePixelSource(args, cwd, file);
+    if (rendered.recipe === undefined) {
+      throw new PxError(
+        'E_BAD_PARAM',
+        'Tile addressing requires a recipe tilemap layer; a PNG has no tilemap',
+        'Point tile_col/tile_row at a recipe file (--file) whose tilemap declares the cell, or read the PNG with region.',
+      );
+    }
+    const rect = tileScopeRect(args, rendered.recipe, subRect);
+    const compared = resolvePngPixelSource(pngPath, cwd);
+    const result = diffSurfacesRegion(rendered.surface, compared.surface, rect);
+    const payload: Record<string, unknown> = {
+      source: rendered.source,
+      png: pngPath,
+      canvas: { width: rendered.surface.width, height: rendered.surface.height },
+      rect: { x: rect.x, y: rect.y, w: rect.w, h: rect.h },
+      equal: result.equal,
+      total: result.total,
+      mismatched: result.mismatched,
+      bounds: result.bounds,
+    };
+    if (rendered.warnings.length > 0) {
+      payload.warnings = rendered.warnings;
+    }
+    return payload;
   }
   const rendered = resolveRecipePixelSource(args, cwd, file);
   const compared = resolvePngPixelSource(pngPath, cwd);

@@ -33,13 +33,13 @@
 - **Covers:** FR-4, FR-5, FR-6, AC-4, AC-5, AC-6
 - **Touches:** `src/mcp/**`, `src/cli/**`, `test/**`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** complete
 
-- [ ] **P2.T1: CLI mirror** — covers: FR-4
-  - [ ] **P2.T1.1: Flags** — mirror tile addressing flags on the three CLI verbs using the P1.T1.2 pinned spelling.
-  - [ ] **P2.T1.2: CLI tests** — addressed and error paths through the CLI surface.
-- [ ] **P2.T2: Additive and determinism audits** — covers: FR-5
-  - [ ] **P2.T2.1: Protected-file audit** — tool count stays 17; goldens and `test/art/scores.json` diff empty; non-tile payloads unchanged.
-  - [ ] **P2.T2.2: Determinism audit** — repeated addressed calls produce identical payloads/PNG bytes.
-- [ ] **P2.T3: Task-scenario proof** — covers: FR-6
-  - [ ] **P2.T3.1: Scenario** — scripted MCP + CLI run over a tilemap recipe: per-cell crop/histogram/region-restricted diff plus structured-error cases; transcript recorded as evidence.
+- [x] **P2.T1: CLI mirror** — covers: FR-4
+  - [x] **P2.T1.1: Flags** — mirror tile addressing flags on the three CLI verbs using the P1.T1.2 pinned spelling.
+  - [x] **P2.T1.2: CLI tests** — addressed and error paths through the CLI surface.
+- [x] **P2.T2: Additive and determinism audits** — covers: FR-5
+  - [x] **P2.T2.1: Protected-file audit** — tool count stays 17; goldens and `test/art/scores.json` diff empty; non-tile payloads unchanged.
+  - [x] **P2.T2.2: Determinism audit** — repeated addressed calls produce identical payloads/PNG bytes.
+- [x] **P2.T3: Task-scenario proof** — covers: FR-6
+  - [x] **P2.T3.1: Scenario** — scripted MCP + CLI run over a tilemap recipe: per-cell crop/histogram/region-restricted diff plus structured-error cases; transcript recorded as evidence.
