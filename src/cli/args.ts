@@ -51,6 +51,8 @@ export interface ParsedArgs {
   opIndex?: string;
   x?: string;
   y?: string;
+  kind?: string;
+  filter?: string;
   backdrop?: string;
   against?: string;
   family?: string;
@@ -91,6 +93,7 @@ export const COMMANDS: readonly string[] = [
   'brief',
   'critique',
   'fix',
+  'catalog',
 ];
 
 function usageError(message: string, hint: string): PxError {
@@ -127,6 +130,8 @@ export const VALUE_FLAGS: readonly string[] = [
   'op-index',
   'x',
   'y',
+  'kind',
+  'filter',
   'backdrop',
   'against',
   'family',
@@ -240,6 +245,12 @@ function setValueFlag(parsed: ParsedArgs, name: string, value: string): void {
     case 'y':
       parsed.y = value;
       return;
+    case 'kind':
+      parsed.kind = value;
+      return;
+    case 'filter':
+      parsed.filter = value;
+      return;
     case 'backdrop':
       parsed.backdrop = value;
       return;
@@ -264,7 +275,7 @@ function setValueFlag(parsed: ParsedArgs, name: string, value: string): void {
     default:
       throw usageError(
         `Unknown flag --${name}`,
-        'Flags that take a value are --subject, --size, --values, --onion, --frame, --to, --duration, --file, --png, --layer, --ops, --region, --out, --finding, --sha256, --streak, --previous, --name, --width, --height, --palette, --parts, --design, --profile, --id, --op-index, --x, --y, --backdrop, --against, --family, --from, --steps, --synthesize, --swap.',
+        'Flags that take a value are --subject, --size, --values, --onion, --frame, --to, --duration, --file, --png, --layer, --ops, --region, --out, --finding, --sha256, --streak, --previous, --name, --width, --height, --palette, --parts, --design, --profile, --id, --op-index, --x, --y, --kind, --filter, --backdrop, --against, --family, --from, --steps, --synthesize, --swap.',
       );
   }
 }

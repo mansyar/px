@@ -440,6 +440,30 @@ const MAPPINGS: Mapping[] = [
     tool: 'px_frame',
     params: { subcommand: 'list', file: 'hero.px.json', strict: true },
   },
+  // px_catalog maps the catalog verb: file + kind always, filter optional.
+  {
+    flag: 'file',
+    tool: 'px_catalog',
+    params: { file: 'hero.px.json', kind: 'parts' },
+    value: 'hero.px.json',
+  },
+  {
+    flag: 'kind',
+    tool: 'px_catalog',
+    params: { file: 'hero.px.json', kind: 'parts' },
+    value: 'parts',
+  },
+  {
+    flag: 'filter',
+    tool: 'px_catalog',
+    params: { file: 'hero.px.json', kind: 'materials', filter: 'ste' },
+    value: 'ste',
+  },
+  {
+    flag: 'strict',
+    tool: 'px_catalog',
+    params: { file: 'hero.px.json', kind: 'parts', strict: true },
+  },
 ];
 
 const NOT_AGENT_FLAGS = new Set([
@@ -456,9 +480,9 @@ const NOT_AGENT_FLAGS = new Set([
 ]);
 
 describe('MCP flag reachability', () => {
-  it('publishes sixteen tools, each with a definition', () => {
+  it('publishes seventeen tools, each with a definition', () => {
     expect([...MCP_TOOLS].sort()).toEqual(TOOL_DEFINITIONS.map((tool) => tool.name).sort());
-    expect(MCP_TOOLS).toHaveLength(16);
+    expect(MCP_TOOLS).toHaveLength(17);
     expect(MCP_TOOLS).toContain('px_brief');
     expect(MCP_TOOLS).toContain('px_validate');
     expect(MCP_TOOLS).toContain('px_diff');

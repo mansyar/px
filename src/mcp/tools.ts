@@ -15,6 +15,7 @@ import { resolve } from 'node:path';
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 import { SUBJECTS } from '../brief/index.js';
 import { runCli } from '../cli/main.js';
+import { CATALOG_KINDS } from '../core/inspect/catalog.js';
 
 export type Params = Record<string, unknown>;
 
@@ -52,6 +53,7 @@ export const MCP_TOOLS: readonly string[] = [
   'px_diff',
   'px_brief',
   'px_critique',
+  'px_catalog',
 ];
 
 const STRICT = {
@@ -302,6 +304,28 @@ export const TOOL_DEFINITIONS: Tool[] = [
         strict: STRICT,
       },
       ['file'],
+    ),
+  },
+  {
+    name: 'px_catalog',
+    description:
+      'List what a recipe declares, without compiling it: part names with their declared material/gloss/z/facing, palette family names with their slots and ramp-role availability, or one entry per tileset member with its tile index and tilemap dimensions. Read-only; complements px_inspect measurements.',
+    inputSchema: schema(
+      {
+        file: FILE,
+        kind: {
+          type: 'string',
+          enum: [...CATALOG_KINDS],
+          description: 'Which declaration list to return: parts, materials or tilesets.',
+        },
+        filter: {
+          type: 'string',
+          description:
+            'Optional case-sensitive substring matched against entry names only. Omit or pass "" for the full list.',
+        },
+        strict: STRICT,
+      },
+      ['file', 'kind'],
     ),
   },
   {
@@ -666,6 +690,13 @@ export function argvFor(tool: string, params: Params): string[] {
         argv.push('--region', str(regions) ?? '');
       }
       booleanFlag(argv, 'summary', params.summary);
+      break;
+    }
+    case 'px_catalog': {
+      argv.push('catalog');
+      flag(argv, 'file', file);
+      flag(argv, 'kind', str(params.kind));
+      flag(argv, 'filter', str(params.filter));
       break;
     }
     case 'px_inspect_pixels': {
