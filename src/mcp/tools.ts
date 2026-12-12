@@ -5,7 +5,8 @@
  * argv `px` already accepts, runs `runCli` in this process, and returns the
  * envelope verbatim. That is the whole parity argument (P6.T2.2) — there is one
  * implementation of every verb, and the transport only decides how the envelope
- * travels.
+ * travels — tile-addressed `px_inspect_pixels` included, so there is exactly
+ * one implementation of every verb.
  *
  * Diagnostics never go to stdout: stdout carries protocol frames only.
  */
@@ -331,7 +332,7 @@ export const TOOL_DEFINITIONS: Tool[] = [
   {
     name: 'px_inspect_pixels',
     description:
-      'Return the exact pixels of one rectangle of a recipe frame or a PNG: canvas coordinates, palette slot index (null for PNG), hex colour (null when transparent) and RGBA bytes, plus transparent/painted counts. Pass exactly one of file or png; region defaults to the full canvas and must lie fully inside it.',
+      'Return the exact pixels of one rectangle of a recipe frame or a PNG: canvas coordinates, palette slot index (null for PNG), hex colour (null when transparent) and RGBA bytes, plus transparent/painted counts. Pass exactly one of file or png; region defaults to the full canvas and must lie fully inside it. Alternatively pass tile_col and tile_row (recipe tilemaps only) to read one tile cell — full or sub_rect — with its tile identity.',
     inputSchema: schema(
       {
         file: FILE,
@@ -346,7 +347,28 @@ export const TOOL_DEFINITIONS: Tool[] = [
         },
         region: {
           type: 'string',
-          description: 'One rectangle as x,y,w,h in canvas pixels. Omit for the full canvas.',
+          description:
+            'One rectangle as x,y,w,h in canvas pixels. Omit for the full canvas. Mutually exclusive with tile_col/tile_row.',
+        },
+        layer: {
+          type: 'string',
+          description:
+            'Tile-addressing layer reference. Only "tilemap" addresses tiles; omit it to use the recipe\'s sole tilemap layer. A declared non-tilemap layer or an unknown layer is a structured error.',
+        },
+        tile_col: {
+          type: 'integer',
+          description:
+            "Zero-based tilemap column to inspect (with tile_row). Returns the cell's tile identity (source part/tile index, or auto terrain and neighbor mask) plus its rendered pixels. Recipe files only; a PNG has no tilemap.",
+        },
+        tile_row: {
+          type: 'integer',
+          description:
+            'Zero-based tilemap row to inspect (with tile_col). Column and row must lie inside the tilemap grid; out-of-grid cells are a structured error, never clamped.',
+        },
+        sub_rect: {
+          type: 'string',
+          description:
+            "Optional sub-cell rectangle as x,y,w,h relative to the addressed cell's top-left corner. Omit for the full cell. It must lie fully inside the cell; partially outside is a structured error, never clamped.",
         },
         strict: STRICT,
       },
@@ -705,6 +727,18 @@ export function argvFor(tool: string, params: Params): string[] {
       flag(argv, 'png', str(params.png));
       flag(argv, 'frame', str(params.frame));
       flag(argv, 'region', str(params.region));
+      // Tile flags ride the same argv; a lone sub_rect still emits them so
+      // the CLI raises its usage error instead of silently dropping it.
+      if (
+        params.tile_col !== undefined ||
+        params.tile_row !== undefined ||
+        params.sub_rect !== undefined
+      ) {
+        flag(argv, 'layer', str(params.layer));
+        flag(argv, 'tile-col', str(params.tile_col));
+        flag(argv, 'tile-row', str(params.tile_row));
+        flag(argv, 'sub-rect', str(params.sub_rect));
+      }
       break;
     }
     case 'px_histogram': {

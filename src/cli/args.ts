@@ -28,6 +28,12 @@ export interface ParsedArgs {
   /** PNG source path for the pixel read-back verbs (--png). */
   png?: string;
   layer?: string;
+  /** Tile-addressing column for inspect-pixels (--tile-col); paired with tileRow. */
+  tileCol?: string;
+  /** Tile-addressing row for inspect-pixels (--tile-row); paired with tileCol. */
+  tileRow?: string;
+  /** Sub-cell rectangle for inspect-pixels (--sub-rect x,y,w,h), relative to the cell. */
+  subRect?: string;
   ops?: string;
   regions: string[];
   summary: boolean;
@@ -112,6 +118,9 @@ export const VALUE_FLAGS: readonly string[] = [
   'file',
   'png',
   'layer',
+  'tile-col',
+  'tile-row',
+  'sub-rect',
   'ops',
   'region',
   'out',
@@ -190,6 +199,15 @@ function setValueFlag(parsed: ParsedArgs, name: string, value: string): void {
       return;
     case 'layer':
       parsed.layer = value;
+      return;
+    case 'tile-col':
+      parsed.tileCol = value;
+      return;
+    case 'tile-row':
+      parsed.tileRow = value;
+      return;
+    case 'sub-rect':
+      parsed.subRect = value;
       return;
     case 'ops':
       parsed.ops = value;
@@ -275,7 +293,7 @@ function setValueFlag(parsed: ParsedArgs, name: string, value: string): void {
     default:
       throw usageError(
         `Unknown flag --${name}`,
-        'Flags that take a value are --subject, --size, --values, --onion, --frame, --to, --duration, --file, --png, --layer, --ops, --region, --out, --finding, --sha256, --streak, --previous, --name, --width, --height, --palette, --parts, --design, --profile, --id, --op-index, --x, --y, --kind, --filter, --backdrop, --against, --family, --from, --steps, --synthesize, --swap.',
+        'Flags that take a value are --subject, --size, --values, --onion, --frame, --to, --duration, --file, --png, --layer, --tile-col, --tile-row, --sub-rect, --ops, --region, --out, --finding, --sha256, --streak, --previous, --name, --width, --height, --palette, --parts, --design, --profile, --id, --op-index, --x, --y, --kind, --filter, --backdrop, --against, --family, --from, --steps, --synthesize, --swap.',
       );
   }
 }

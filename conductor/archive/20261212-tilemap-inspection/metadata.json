@@ -1,0 +1,32 @@
+{
+  "id": "20261212-tilemap-inspection",
+  "title": "Tilemap-Aware Inspection",
+  "type": "feature",
+  "status": "completed",
+  "priority": "medium",
+  "depends_on": [],
+  "created_at": "2026-12-12T18:36:22+11:00",
+  "updated_at": "2026-12-12T08:03:43Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261212-tilemap-inspection",
+  "base_branch": "main",
+  "base_sha": "f5838eaa673b4b1ed38157050788233a5624d889",
+  "progress": {
+    "phases_total": 2,
+    "phases_verified": 2,
+    "tasks_total": 6,
+    "tasks_done": 6
+  },
+  "last_checkpoint": "e095336",
+  "doc_sync": "done",
+  "review_verdict": "PASS WITH FINDINGS",
+  "review_rounds": 1,
+  "pr_url": "https://github.com/mansyar/px/pull/38",
+  "pr": { "number": 38, "url": "https://github.com/mansyar/px/pull/38", "state": "open" },
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-12T08:03:43Z",
+  "archive_path": "conductor/archive/20261212-tilemap-inspection"
+}

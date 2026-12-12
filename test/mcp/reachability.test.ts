@@ -192,6 +192,32 @@ const MAPPINGS: Mapping[] = [
     value: '0,0,2,2',
   },
   {
+    // Tile-addressing flags land in the CLI in a later phase; argvFor already
+    // emits them and the MCP tool special-cases tile queries in-process.
+    flag: 'layer',
+    tool: 'px_inspect_pixels',
+    params: { file: 'hero.px.json', layer: 'tilemap', tile_col: 0, tile_row: 0 },
+    value: 'tilemap',
+  },
+  {
+    flag: 'tile-col',
+    tool: 'px_inspect_pixels',
+    params: { file: 'hero.px.json', tile_col: 0, tile_row: 0 },
+    value: '0',
+  },
+  {
+    flag: 'tile-row',
+    tool: 'px_inspect_pixels',
+    params: { file: 'hero.px.json', tile_col: 0, tile_row: 0 },
+    value: '0',
+  },
+  {
+    flag: 'sub-rect',
+    tool: 'px_inspect_pixels',
+    params: { file: 'hero.px.json', tile_col: 0, tile_row: 0, sub_rect: '0,0,2,2' },
+    value: '0,0,2,2',
+  },
+  {
     flag: 'file',
     tool: 'px_histogram',
     params: { file: 'hero.px.json' },
