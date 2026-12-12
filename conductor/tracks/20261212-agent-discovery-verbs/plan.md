@@ -43,17 +43,19 @@
 **Checkpoint:** fcd84ec
 **Evidence:** conductor/tracks/20261212-agent-discovery-verbs/verification/phase-2.md
 
-<!--
-Review fixes are appended by `conductor-review` as:
-
 ## Phase R1: Review Fixes
 
-- **Goal:** Resolve review findings ...
+- **Goal:** Resolve review findings F1–F4 (round 1 of max 2)
 - **Depends on:** Phase 2
-- **Covers:** review findings
-- **Touches:** ...
-- **Verification:** ...
-- **Status:** pending
+- **Covers:** review findings F1, F2, F3, F4
+- **Touches:** `src/core/inspect/**`, `test/**`
+- **Verification:** `pnpm verify`
+- **Status:** verified
 
-- [ ] **R1.T1: Resolve <finding ID>** — covers: <finding ID>
--->
+- [x] **R1.T1: Resolve F1** — duplicate-name tileset tie-break unit test
+- [x] **R1.T1: Resolve F2** — empty-kind `E_USAGE` MCP test pinning the layer split
+- [x] **R1.T1: Resolve F3** — copy vector facing in `partEntry`
+- [x] **R1.T1: Resolve F4** — uniform name sort in `catalogEntries` for all kinds
+
+**Result:** verified (see verification/review-fix-r1.md)
+**Checkpoint:** d7ca538
