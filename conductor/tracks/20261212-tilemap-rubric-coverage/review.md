@@ -102,7 +102,7 @@ Both phases verified with checkpoints (`8ec8b66`, `4e7f67a`) and evidence files;
 
 ## Doc sync
 
-`pending` — updated by the post-review sync step in `conductor-implement`.
+`updated` — the track's doc surface is the 2026-12-12 dated note in `conductor/tech-stack.md` (Phase 2 checkpoint `4e7f67a`). Post-review pass: `docs/rubric.md` ("seven assets are scored") and `conductor/product.md` (achieved gate on seven assets / 14 passes) remain literally accurate — `meadow`/`shore` are unscored candidates — so no further doc edits were made; editing them would exceed the spec's approved doc surface.
 
 ## History
 
