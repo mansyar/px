@@ -31,9 +31,9 @@ High findings.
 
 | ID | Implemented by | Verified by | Status |
 | --- | --- | --- | --- |
-| FR-1 | P1.T2, P1.T3, P2.T1 | `test/unit/inspect-tile.test.ts`, `test/mcp/inspect-pixels.test.ts`, `test/integration/inspect-tile-cli.test.ts`, `test/integration/inspect-tile-scenario.test.ts` | partial (F1, F3) |
+| FR-1 | P1.T2, P1.T3, P2.T1 | `test/unit/inspect-tile.test.ts`, `test/mcp/inspect-pixels.test.ts`, `test/integration/inspect-tile-cli.test.ts`, `test/integration/inspect-tile-scenario.test.ts` | covered |
 | FR-2 | P1.T2 | `test/unit/inspect-tile.test.ts`, `test/mcp/inspect-pixels.test.ts`, `test/integration/inspect-tile-cli.test.ts`, `test/integration/inspect-tile-scenario.test.ts` | covered |
-| FR-3 | P1.T3, P2.T1 | `test/integration/inspect-tile.test.ts`, `test/mcp/inspect-pixels.test.ts`, `test/integration/inspect-tile-cli.test.ts` | partial (F1) |
+| FR-3 | P1.T3, P2.T1 | `test/integration/inspect-tile.test.ts`, `test/mcp/inspect-pixels.test.ts`, `test/integration/inspect-tile-cli.test.ts` | covered |
 | FR-4 | P1.T2 | `test/unit/inspect-tile.test.ts`, `test/mcp/inspect-pixels.test.ts`, `test/integration/inspect-tile-cli.test.ts` | covered |
 | FR-5 | P2.T2 | `verification/phase-2.md`, `git diff f5838ea..HEAD -- test/art` (empty) | covered |
 | FR-6 | P2.T3 | `test/integration/inspect-tile-scenario.test.ts` | covered |
@@ -108,11 +108,12 @@ land there; the F1 fix declares a `src/mcp/**` touch in the Round 1 fix loop.
 
 ## Doc sync
 
-`pending` — §6 sync landed pre-review (`f4451d0`); updated after Round 1 fixes
-if the fixes change the documented surface (expected: none).
+`none` — §6 sync landed pre-review (`f4451d0`); Round 1 fixes changed no
+externally documented surface (MCP tile queries now route through the CLI,
+which is the parity the docs already claimed), so no post-review doc edits.
 
 ## History
 
 | Round | Verdict | Critical | High | Medium | Low | Fixed |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | PASS WITH FINDINGS | 0 | 0 | 1 | 2 | 0 |
+| 1 | PASS WITH FINDINGS | 0 | 0 | 1 | 2 | 3 |
