@@ -545,8 +545,9 @@ describe('agent-facing animation surfaces', () => {
     expect(onion?.minimum).toBe(0);
     expect(onion?.description).toContain('--onion');
 
-    // Phase 3 adds px_frame: the published surface is twelve verbs.
-    expect(MCP_TOOLS).toHaveLength(16);
+    // The published surface is seventeen verbs (px_catalog added in
+    // 20261212-agent-discovery-verbs Phase 1).
+    expect(MCP_TOOLS).toHaveLength(17);
     expect(argvFor('px_render', { file: 'hero.px.json', out: 'hero.png', onion: 1 })).toEqual([
       'render',
       '--file',

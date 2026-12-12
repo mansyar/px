@@ -22,6 +22,7 @@ import {
 } from '../core/design.js';
 import { diffRgba } from '../core/diff.js';
 import { causeMessage, PxError, type PxWarning } from '../core/errors.js';
+import { CATALOG_KINDS, catalogEntries } from '../core/inspect/catalog.js';
 import { cropSurfaceRgba } from '../core/inspect/crop.js';
 import {
   diffSurfaces,
@@ -918,6 +919,29 @@ export function runInspect(args: ParsedArgs, cwd: string): Record<string, unknow
   const allWarnings = [...warnings, ...compiled.warnings];
   if (allWarnings.length > 0) {
     payload.warnings = allWarnings;
+  }
+  return payload;
+}
+
+export function runCatalog(args: ParsedArgs, cwd: string): Record<string, unknown> {
+  const file = requireFile(args);
+  if (args.kind === undefined || args.kind === '') {
+    throw usageError(
+      'Missing --kind',
+      `Kind is one of ${CATALOG_KINDS.join(', ')}, e.g. --kind parts.`,
+    );
+  }
+  const { recipe, slots, warnings } = readSource(resolve(cwd, file), file);
+  const payload: Record<string, unknown> = {
+    file,
+    kind: args.kind,
+    entries: catalogEntries(recipe, slots, args.kind, args.filter),
+  };
+  if (args.filter !== undefined) {
+    payload.filter = args.filter;
+  }
+  if (warnings.length > 0) {
+    payload.warnings = warnings;
   }
   return payload;
 }

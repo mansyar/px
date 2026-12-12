@@ -1,0 +1,31 @@
+{
+  "id": "20261212-agent-discovery-verbs",
+  "title": "Agent Discovery Verbs",
+  "type": "feature",
+  "status": "complete",
+  "priority": "medium",
+  "depends_on": [],
+  "created_at": "2026-12-12T17:09:54+11:00",
+  "updated_at": "2026-12-12T17:35:11+11:00",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261212-agent-discovery-verbs",
+  "base_branch": "main",
+  "base_sha": "f1233d34ab27ea7bd1c09db36f5f97f18eac1466",
+  "progress": {
+    "phases_total": 2,
+    "phases_verified": 2,
+    "tasks_total": 6,
+    "tasks_done": 6
+  },
+  "last_checkpoint": "fcd84ec",
+  "review_verdict": "pass",
+  "review_rounds": 1,
+  "doc_sync": "done",
+  "pr_url": "https://github.com/mansyar/px/pull/37",
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-12T17:35:11+11:00",
+  "archive_path": "conductor/archive/20261212-agent-discovery-verbs"
+}

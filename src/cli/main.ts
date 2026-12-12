@@ -12,6 +12,7 @@ import { COMMANDS, type ParsedArgs, parseArgs } from './args.js';
 import {
   runAnchor,
   runBrief,
+  runCatalog,
   runCritique,
   runCrop,
   runDiff,
@@ -70,6 +71,7 @@ function helpPayload(): Record<string, unknown> {
       'px brief <subject> --size n  # subject: character, prop or scene; writes nothing',
       'px critique --file <path> [--streak n --previous <64-hex>]  # read-only ranked gap report',
       'px fix --file <path> --finding n [--sha256 <digest>]  # apply finding n (zero-based) and re-render',
+      'px catalog --file <path> --kind <parts|materials|tilesets> [--filter <substring>]  # read-only recipe declaration listing',
     ],
     commands: COMMANDS,
     flags: [
@@ -109,6 +111,8 @@ function helpPayload(): Record<string, unknown> {
       '--streak',
       '--previous',
       '--png',
+      '--kind',
+      '--filter',
     ],
     exit_codes: {
       '0': 'success',
@@ -169,6 +173,8 @@ function dispatch(command: string, args: ParsedArgs, cwd: string): Record<string
       return runCritique(args, cwd);
     case 'fix':
       return runFix(args, cwd);
+    case 'catalog':
+      return runCatalog(args, cwd);
     default:
       throw new PxError(
         'E_USAGE',

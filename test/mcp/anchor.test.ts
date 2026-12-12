@@ -172,6 +172,7 @@ describe('px anchor', () => {
       'brief',
       'critique',
       'fix',
+      'catalog',
     ]);
   });
 });
