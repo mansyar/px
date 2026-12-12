@@ -1066,7 +1066,7 @@ function parseSubRectFlag(value: string): PixelRect {
     );
   }
   const numbers = parts.map((entry) => Number(entry));
-  if (numbers.some((entry) => !Number.isInteger(entry))) {
+  if (parts.some((entry) => entry === '') || numbers.some((entry) => !Number.isInteger(entry))) {
     throw usageError(`sub_rect contains a non-integer: "${value}"`, 'Pass four integers: x,y,w,h.');
   }
   const [x = 0, y = 0, w = 0, h = 0] = numbers;

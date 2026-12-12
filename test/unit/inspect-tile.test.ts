@@ -286,9 +286,18 @@ describe('inspectTileCell structured errors', () => {
       recipe.tilemap.rows = 0;
       recipe.tilemap.tiles = [];
     }
-    const error = thrown(() => inspectTileCell(recipe, surfaceOf(recipe), { col: 0, row: 0 }));
+    const surface = surfaceOf(recipe);
+    const error = thrown(() => inspectTileCell(recipe, surface, { col: 0, row: 0 }));
     expect(error.code).toBe('E_BAD_PARAM');
     expect(error.message).toContain('no cell is valid');
+    expect(error.message).toContain('empty (0x0)');
+    // One-sided empty grids name their actual dimensions, not a 0x0 guess.
+    if (recipe.tilemap !== undefined && 'tiles' in recipe.tilemap) {
+      recipe.tilemap.rows = 2;
+    }
+    const oneSided = thrown(() => inspectTileCell(recipe, surface, { col: 0, row: 0 }));
+    expect(oneSided.code).toBe('E_BAD_PARAM');
+    expect(oneSided.message).toContain('empty (0x2)');
   });
 
   it('AC-4: a declared non-tilemap layer is E_BAD_PARAM; an unknown layer is E_NO_SUCH_LAYER', () => {

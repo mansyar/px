@@ -148,7 +148,7 @@ function validateCell(col: number, row: number, columns: number, rows: number): 
   if (col < 0 || row < 0 || col >= columns || row >= rows) {
     const bounds =
       columns === 0 || rows === 0
-        ? 'the tilemap grid is empty (0x0); no cell is valid'
+        ? `the tilemap grid is empty (${columns}x${rows}); no cell is valid`
         : `the ${columns}x${rows} tilemap grid (col 0..${columns - 1}, row 0..${rows - 1})`;
     throw new PxError(
       'E_BAD_PARAM',

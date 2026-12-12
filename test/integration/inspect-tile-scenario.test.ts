@@ -262,4 +262,61 @@ describe('tile inspection task scenario (MCP + CLI)', () => {
     expect((viaCli.error as { code: string }).code).toBe('E_BAD_PARAM');
     expect((viaCli.error as { message: string }).message).toContain('col 0..1');
   });
+
+  // Edge inputs must not drift between surfaces (review F1): both go through
+  // the one CLI implementation, so the envelopes are identical by construction.
+  const edgeCases: Array<{
+    name: string;
+    mcp: Record<string, unknown>;
+    cli: string[];
+    code: string;
+  }> = [
+    {
+      name: 'empty frame with tile coords',
+      mcp: { file: 'explicit.px.json', tile_col: 0, tile_row: 0, frame: '' },
+      cli: ['--file', 'explicit.px.json', '--tile-col', '0', '--tile-row', '0', '--frame', ''],
+      code: 'E_USAGE',
+    },
+    {
+      name: 'empty region with tile coords',
+      mcp: { file: 'explicit.px.json', tile_col: 0, tile_row: 0, region: '' },
+      cli: ['--file', 'explicit.px.json', '--tile-col', '0', '--tile-row', '0', '--region', ''],
+      code: 'E_USAGE',
+    },
+    {
+      name: 'sub-rect without a cell',
+      mcp: { file: 'explicit.px.json', sub_rect: '0,0,1,1' },
+      cli: ['--file', 'explicit.px.json', '--sub-rect', '0,0,1,1'],
+      code: 'E_USAGE',
+    },
+    {
+      name: 'missing recipe file',
+      mcp: { file: 'nope.px.json', tile_col: 0, tile_row: 0 },
+      cli: ['--file', 'nope.px.json', '--tile-col', '0', '--tile-row', '0'],
+      code: 'E_FILE_NOT_FOUND',
+    },
+  ];
+  for (const edge of edgeCases) {
+    it(`agrees on ${edge.name} on both surfaces`, () => {
+      const dir = fixture();
+      const mcpResult = callTool('px_inspect_pixels', edge.mcp, { cwd: dir });
+      const viaMcp = JSON.parse((mcpResult.content[0] as { text: string }).text) as Record<
+        string,
+        unknown
+      >;
+      const state = { text: '' };
+      const code = runCli(['inspect-pixels', ...edge.cli], {
+        cwd: dir,
+        stdout: (chunk: string) => {
+          state.text += chunk;
+        },
+        stderr: () => undefined,
+      });
+      expect(code).toBe(1);
+      const viaCli = JSON.parse(state.text) as Record<string, unknown>;
+      expect(viaCli).toEqual(viaMcp);
+      expect(viaCli.ok).toBe(false);
+      expect((viaCli.error as { code: string }).code).toBe(edge.code);
+    });
+  }
 });

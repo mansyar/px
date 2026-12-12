@@ -5,26 +5,18 @@
  * argv `px` already accepts, runs `runCli` in this process, and returns the
  * envelope verbatim. That is the whole parity argument (P6.T2.2) — there is one
  * implementation of every verb, and the transport only decides how the envelope
- * travels. The one exception is tile-addressed `px_inspect_pixels`: the CLI
- * flags land in a later phase, so that query runs the shared core directly
- * here and returns the identical envelope shapes.
+ * travels — tile-addressed `px_inspect_pixels` included, so there is exactly
+ * one implementation of every verb.
  *
  * Diagnostics never go to stdout: stdout carries protocol frames only.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 import { SUBJECTS } from '../brief/index.js';
 import { runCli } from '../cli/main.js';
-import { compileRecipeFrames } from '../core/compile.js';
-import { errorPayload, internalError, PxError, type PxWarning } from '../core/errors.js';
 import { CATALOG_KINDS } from '../core/inspect/catalog.js';
-import type { PixelRect } from '../core/inspect/pixels.js';
-import { inspectTileCell, type TileCellQuery } from '../core/inspect/tile.js';
-import { parseRecipe } from '../core/recipe/parse.js';
-import { RESPONSE_VERSION } from '../probe.js';
-import { rasterizeSlots } from '../render/flatten.js';
 
 export type Params = Record<string, unknown>;
 
@@ -735,9 +727,13 @@ export function argvFor(tool: string, params: Params): string[] {
       flag(argv, 'png', str(params.png));
       flag(argv, 'frame', str(params.frame));
       flag(argv, 'region', str(params.region));
-      // Tile flags ride the same argv once the CLI parser accepts them
-      // (Phase 2); until then callTool answers tile queries in-process.
-      if (params.tile_col !== undefined || params.tile_row !== undefined) {
+      // Tile flags ride the same argv; a lone sub_rect still emits them so
+      // the CLI raises its usage error instead of silently dropping it.
+      if (
+        params.tile_col !== undefined ||
+        params.tile_row !== undefined ||
+        params.sub_rect !== undefined
+      ) {
         flag(argv, 'layer', str(params.layer));
         flag(argv, 'tile-col', str(params.tile_col));
         flag(argv, 'tile-row', str(params.tile_row));
@@ -810,208 +806,6 @@ export function argvFor(tool: string, params: Params): string[] {
   return argv;
 }
 
-/** Tile-addressed px_inspect_pixels, answered in-process until the CLI flags land. */
-function tileUsageError(message: string, hint: string): PxError {
-  return new PxError('E_USAGE', message, hint);
-}
-
-function presentParam(value: unknown): string | undefined {
-  const text = str(value);
-  return text === undefined || text === '' ? undefined : text;
-}
-
-/** Whether this call carries tile addressing (a cell, or a sub_rect alone). */
-function hasTileAddressing(params: Params): boolean {
-  return (
-    params.tile_col !== undefined ||
-    params.tile_row !== undefined ||
-    presentParam(params.sub_rect) !== undefined
-  );
-}
-
-function tileNumber(value: unknown): number {
-  if (typeof value === 'number') {
-    return value;
-  }
-  if (typeof value === 'string' && value.trim() !== '') {
-    return Number(value);
-  }
-  return Number.NaN;
-}
-
-/** Parse a sub_rect "x,y,w,h" string; shape errors mirror the CLI region flag. */
-function parseSubRect(value: string | undefined): PixelRect | undefined {
-  if (value === undefined) {
-    return undefined;
-  }
-  const parts = value.split(',').map((entry) => entry.trim());
-  if (parts.length !== 4) {
-    throw tileUsageError(
-      `sub_rect is not x,y,w,h: "${value}"`,
-      'Pass sub_rect x,y,w,h with integers inside the addressed cell.',
-    );
-  }
-  const numbers = parts.map((entry) => Number(entry));
-  if (numbers.some((entry) => !Number.isInteger(entry))) {
-    throw tileUsageError(
-      `sub_rect contains a non-integer: "${value}"`,
-      'Pass four integers: x,y,w,h.',
-    );
-  }
-  const [x = 0, y = 0, w = 0, h = 0] = numbers;
-  return { x, y, w, h };
-}
-
-function mergeTileWarnings(...groups: PxWarning[][]): PxWarning[] {
-  const seen = new Set<string>();
-  const merged: PxWarning[] = [];
-  for (const group of groups) {
-    for (const warning of group) {
-      const key = JSON.stringify(warning);
-      if (seen.has(key)) {
-        continue;
-      }
-      seen.add(key);
-      merged.push(warning);
-    }
-  }
-  return merged;
-}
-
-/**
- * Run one tile-addressed inspect-pixels query through the shared core and
- * return the payload `runInspectPixels` produces for a region query, plus
- * the additive `tile` identity. Source, frame, and warning handling mirror
- * the CLI helpers; errors keep their `E_*` codes and bounds messages.
- */
-function runTileInspectPixels(params: Params, cwd: string): Record<string, unknown> {
-  const hasCol = params.tile_col !== undefined;
-  const hasRow = params.tile_row !== undefined;
-  if (hasCol !== hasRow) {
-    throw tileUsageError(
-      'Pass tile_col and tile_row together',
-      'Tile addressing needs both coordinates: tile_col for the column and tile_row for the row.',
-    );
-  }
-  if (!hasCol) {
-    throw tileUsageError(
-      'sub_rect requires tile_col and tile_row',
-      'Address a tile cell with tile_col and tile_row before narrowing it with sub_rect.',
-    );
-  }
-  if (presentParam(params.region) !== undefined) {
-    throw tileUsageError(
-      'Pass either region or tile addressing, not both',
-      'Use region for a canvas rectangle, or tile_col/tile_row (plus optional sub_rect) for one tile cell.',
-    );
-  }
-  const file = presentParam(params.file);
-  const png = presentParam(params.png);
-  if ((file === undefined) === (png === undefined)) {
-    throw tileUsageError(
-      'Pass exactly one of --file or --png',
-      'inspect-pixels, histogram, and crop read either a recipe frame (--file <recipe.px.json> with --frame) or a rendered PNG (--png <image.png>), never both.',
-    );
-  }
-  if (png !== undefined) {
-    throw new PxError(
-      'E_BAD_PARAM',
-      'Tile addressing requires a recipe tilemap layer; a PNG has no tilemap',
-      'Point tile_col/tile_row at a recipe file (--file) whose tilemap declares the cell, or inspect the PNG with region.',
-    );
-  }
-  const subRect = parseSubRect(presentParam(params.sub_rect));
-  const target = resolve(cwd, file as string);
-  if (!existsSync(target)) {
-    throw new PxError(
-      'E_FILE_NOT_FOUND',
-      `Recipe not found: ${file as string}`,
-      'Check the path passed to file; it is resolved against the working directory.',
-    );
-  }
-  const parsed = parseRecipe(readFileSync(target, 'utf8'), { baseDir: dirname(target) });
-  const { recipe } = parsed;
-  const rawFrame = presentParam(params.frame);
-  let selector: number | string = 0;
-  if (rawFrame !== undefined) {
-    if ((recipe.frames ?? []).some((frame) => frame.id === rawFrame)) {
-      selector = rawFrame;
-    } else {
-      const numeric = Number(rawFrame);
-      selector = Number.isInteger(numeric) && String(numeric) === rawFrame ? numeric : rawFrame;
-    }
-  }
-  const frames = compileRecipeFrames(recipe);
-  const chosen =
-    typeof selector === 'number'
-      ? frames.find((frame) => frame.index === selector)
-      : frames.find((frame) => frame.id === selector);
-  if (chosen === undefined) {
-    throw tileUsageError(
-      `No frame ${JSON.stringify(rawFrame ?? '0')} in ${file as string}`,
-      'Address frame 0 for the base frame, a logical index from 1 for declared frames, or an exact declared frame id.',
-    );
-  }
-  const compiled = chosen.compiled;
-  const surface = {
-    width: compiled.width,
-    height: compiled.height,
-    indices: Int32Array.from(compiled.flattened),
-    rgba: rasterizeSlots(compiled.flattened, compiled.width, compiled.height, compiled.slots),
-  };
-  const query: TileCellQuery = {
-    layer: presentParam(params.layer),
-    col: tileNumber(params.tile_col),
-    row: tileNumber(params.tile_row),
-    ...(subRect === undefined ? {} : { subRect }),
-  };
-  const result = inspectTileCell(recipe, surface, query);
-  const payload: Record<string, unknown> = {
-    source: {
-      kind: 'recipe',
-      file: file as string,
-      frame: chosen.index,
-      ...(chosen.id === undefined ? {} : { frame_id: chosen.id }),
-    },
-    canvas: { width: compiled.width, height: compiled.height },
-    tile: result.tile,
-    rect: result.rect,
-    pixels: result.pixels,
-    counts: result.counts,
-  };
-  const warnings = mergeTileWarnings(parsed.warnings, compiled.warnings);
-  if (warnings.length > 0) {
-    payload.warnings = warnings;
-  }
-  return payload;
-}
-
-/** Answer a tile-addressed px_inspect_pixels call with the standard envelope. */
-function tileInspectToolResult(params: Params, cwd: string): ToolResult {
-  let envelope: Record<string, unknown>;
-  try {
-    envelope = {
-      v: RESPONSE_VERSION,
-      ok: true,
-      command: 'inspect-pixels',
-      ...runTileInspectPixels(params, cwd),
-    };
-  } catch (cause) {
-    const error = cause instanceof PxError ? cause : internalError(cause);
-    envelope = {
-      v: RESPONSE_VERSION,
-      ok: false,
-      command: 'inspect-pixels',
-      error: errorPayload(error),
-    };
-  }
-  const result: ToolResult = { content: [{ type: 'text', text: JSON.stringify(envelope) }] };
-  if (envelope.ok !== true) {
-    result.isError = true;
-  }
-  return result;
-}
-
 function pngBlock(path: string, cwd: string): ImageBlock | null {
   try {
     const bytes = readFileSync(resolve(cwd, path));
@@ -1029,9 +823,6 @@ function pngBlock(path: string, cwd: string): ImageBlock | null {
  */
 export function callTool(tool: string, params: Params, options: { cwd?: string } = {}): ToolResult {
   const cwd = options.cwd ?? process.cwd();
-  if (tool === 'px_inspect_pixels' && hasTileAddressing(params)) {
-    return tileInspectToolResult(params, cwd);
-  }
   let text = '';
   const argv = argvFor(tool, params);
   runCli(argv, {

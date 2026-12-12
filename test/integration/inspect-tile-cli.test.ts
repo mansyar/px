@@ -408,6 +408,22 @@ describe('inspect-pixels tile addressing (CLI errors)', () => {
       message: 'sub_rect is not x,y,w,h',
     },
     {
+      name: 'sub-rect with an empty component',
+      args: [
+        'inspect-pixels',
+        '--file',
+        'tiles.px.json',
+        '--tile-col',
+        '0',
+        '--tile-row',
+        '0',
+        '--sub-rect',
+        '0,,1,1',
+      ],
+      code: 'E_USAGE',
+      message: 'sub_rect contains a non-integer',
+    },
+    {
       name: 'recipe without a tilemap',
       args: ['inspect-pixels', '--file', 'plain.px.json', '--tile-col', '0', '--tile-row', '0'],
       code: 'E_BAD_PARAM',

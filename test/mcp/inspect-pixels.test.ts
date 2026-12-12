@@ -238,6 +238,10 @@ describe('px_inspect_pixels tile addressing', () => {
       { args: { file: 'tiles.px.json', tile_col: 1 }, code: 'E_USAGE' },
       { args: { file: 'tiles.px.json', sub_rect: '0,0,1,1' }, code: 'E_USAGE' },
       {
+        args: { file: 'tiles.px.json', tile_col: 0, tile_row: 0, sub_rect: '0,,1,1' },
+        code: 'E_USAGE',
+      },
+      {
         args: { file: 'tiles.px.json', tile_col: 0, tile_row: 0, region: '0,0,1,1' },
         code: 'E_USAGE',
       },
