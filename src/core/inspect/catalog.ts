@@ -74,7 +74,7 @@ function partEntry(name: string, part: Part): PartCatalogEntry {
     z: part.z,
   };
   if (part.facing !== undefined) {
-    entry.facing = part.facing;
+    entry.facing = Array.isArray(part.facing) ? [...part.facing] : part.facing;
   }
   return entry;
 }
@@ -135,16 +135,20 @@ export function catalogEntries(
         }
       });
     }
-    // Entries are name-sorted for a uniform contract across kinds; the
-    // (tilemap, index) tail keeps same-name members in tileset order.
-    entries.sort((a, b) => {
-      const left = a as TilesetCatalogEntry;
-      const right = b as TilesetCatalogEntry;
-      if (left.name !== right.name) {
-        return left.name < right.name ? -1 : 1;
-      }
-      return left.tilemap - right.tilemap || left.index - right.index;
-    });
   }
+  // Code-unit name order for every kind (parts/materials normally arrive
+  // sorted from their builders; sorting here keeps the contract true for
+  // direct core callers too). The (tilemap, index) tail keeps same-name
+  // tileset members in tileset order.
+  entries.sort((a, b) => {
+    if (a.name !== b.name) {
+      return a.name < b.name ? -1 : 1;
+    }
+    const aTilemap = 'tilemap' in a ? a.tilemap : 0;
+    const bTilemap = 'tilemap' in b ? b.tilemap : 0;
+    const aIndex = 'index' in a ? a.index : 0;
+    const bIndex = 'index' in b ? b.index : 0;
+    return aTilemap - bTilemap || aIndex - bIndex;
+  });
   return entries;
 }

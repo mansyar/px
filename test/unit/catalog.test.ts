@@ -188,6 +188,35 @@ describe('catalogEntries: empty declarations and errors', () => {
     ]);
   });
 
+  it('breaks same-name tileset ties by tileset index', () => {
+    const { recipe, slots } = fixture();
+    // Duplicates are rejected by recipe validation, so exercise the pinned
+    // tie-break through a direct core call on a mutated parsed recipe.
+    if (recipe.tilemap !== undefined) {
+      recipe.tilemap.tileset = ['bark', 'blade', 'bark'];
+    }
+    const entries = catalogEntries(recipe, slots, 'tilesets');
+    expect(entries.map((e) => `${e.name}:${'index' in e ? e.index : -1}`)).toEqual([
+      'bark:0',
+      'bark:2',
+      'blade:1',
+    ]);
+  });
+
+  it('copies vector facing values so entries cannot mutate the recipe', () => {
+    const { recipe, slots } = fixture();
+    const blade = recipe.parts?.blade;
+    if (blade !== undefined) {
+      blade.facing = [0, 1, 0];
+    }
+    const [entry] = catalogEntries(recipe, slots, 'parts', 'blade');
+    const facing = entry !== undefined && 'material' in entry ? entry.facing : undefined;
+    if (Array.isArray(facing)) {
+      facing[0] = 99;
+    }
+    expect(recipe.parts?.blade?.facing).toEqual([0, 1, 0]);
+  });
+
   it('rejects an unknown kind with E_BAD_PARAM', () => {
     const { recipe, slots } = fixture();
     expect(codeOf(() => catalogEntries(recipe, slots, 'bogus'))).toBe('E_BAD_PARAM');

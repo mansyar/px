@@ -258,6 +258,12 @@ describe('px_catalog errors', () => {
     expect(envelopeOf(result).error?.code).toBe('E_USAGE');
   });
 
+  it('reports an empty kind as E_USAGE, mirroring missing kind', () => {
+    const result = catalog({ file: FILE, kind: '' });
+    expect(result.isError).toBe(true);
+    expect(envelopeOf(result).error?.code).toBe('E_USAGE');
+  });
+
   it('reports a missing recipe file as E_FILE_NOT_FOUND', () => {
     const result = catalog({ file: 'nope.px.json', kind: 'parts' });
     expect(result.isError).toBe(true);
