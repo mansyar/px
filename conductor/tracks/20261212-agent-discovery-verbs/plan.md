@@ -14,20 +14,17 @@
 - **Covers:** FR-1, FR-3, FR-4, FR-5, AC-1, AC-3, AC-4
 - **Touches:** `src/core/inspect/**`, `src/mcp/**`, `test/**`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P1.T1: Declaration inventory + semantics pinning** — covers: FR-3
-  - [ ] **P1.T1.1: Source inventory** — pin per-kind entry fields from `src/core` types (parts map fields, palette families/ramp roles, tilemap fields)
-  - [ ] **P1.T1.2: Overlap + semantics pin** — audit overlap with `px_inspect`; pin filter semantics and multi-tilemap entry identity; record in `verification/phase-1.md`
-- [ ] **P1.T2: Core catalog enumeration** — covers: FR-1, FR-3, FR-4, FR-5
-- [ ] **P1.T3: MCP registration** — covers: FR-1, FR-6
+- [x] **P1.T1: Declaration inventory + semantics pinning** — covers: FR-3
+  - [x] **P1.T1.1: Source inventory** — pin per-kind entry fields from `src/core` types (parts map fields, palette families/ramp roles, tilemap fields)
+  - [x] **P1.T1.2: Overlap + semantics pin** — audit overlap with `px_inspect`; pin filter semantics and multi-tilemap entry identity; record in `verification/phase-1.md`
+- [x] **P1.T2: Core catalog enumeration** — covers: FR-1, FR-3, FR-4, FR-5
+- [x] **P1.T3: MCP registration** — covers: FR-1, FR-6
 
-<!--
-The primary appends after acceptance:
 **Result:** verified
-**Checkpoint:** <short-sha>
+**Checkpoint:** d2fa5ac
 **Evidence:** conductor/tracks/20261212-agent-discovery-verbs/verification/phase-1.md
--->
 
 ## Phase 2: CLI Mirror + Proofs
 
@@ -36,7 +33,7 @@ The primary appends after acceptance:
 - **Covers:** FR-2, FR-6, AC-2, AC-5, AC-6, NFR-1, NFR-2, NFR-3
 - **Touches:** `src/cli/**`, `test/**`, `conductor/tech-stack.md`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** in_progress
 
 - [ ] **P2.T1: CLI mirror subcommand** — covers: FR-2
 - [ ] **P2.T2: Additive + determinism audits** — covers: FR-6, NFR-1, NFR-2

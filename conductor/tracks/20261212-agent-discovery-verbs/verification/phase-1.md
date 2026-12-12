@@ -240,3 +240,23 @@ Envelope shape is the existing `{v:1, ok:false, error:{code, message, hint}}`
 - Offline throughout: no new dependencies; `pnpm verify` ran network-free.
 - The single Biome warning (`test/recipe/version-1-2.test.ts:50` non-null
   assertion) is pre-existing and untouched by this phase.
+
+## Primary verification
+
+- Guard: `phase_guard.py --track 20261212-agent-discovery-verbs --phase 1
+  --phase-base b242933...` → `ok: true`, squash allowed; outside-Touches files
+  are exactly the recorded minimal CLI deviation
+  (`src/cli/{args,commands,main}.ts`), same shape as AVI Phase 1.
+- Independent `pnpm verify` → exit 0 (typecheck + typecheck:scripts + lint
+  with the 1 pre-existing warning + 1353 tests passed + build).
+- Independent full coverage run → `src/core/inspect/` 92.48% statements /
+  81.98% branches / 100% functions / 91.8% lines; `catalog.ts` 97.05% lines
+  (gate 80% met at scope). Global thresholds passed.
+- `git diff --name-only` over `test/art/scores.json` and `test/goldens` for
+  the phase range → empty (byte-unchanged).
+- Tilesets pin accepted: `Recipe.tilemap` is a single optional tilemap whose
+  `tileset` member array carries the declared names; per-member entries with
+  `tilemap: 0` discriminator satisfy AC-1 and the sorted/name-filterable
+  contract, and the deviation from the brief's wording is recorded above from
+  source truth.
+- Accepted by primary; squashed to single phase commit `d2fa5ac`.
