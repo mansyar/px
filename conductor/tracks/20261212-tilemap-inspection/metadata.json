@@ -22,6 +22,8 @@
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "done",
+  "review_verdict": "PASS WITH FINDINGS",
+  "review_rounds": 1,
   "pr_url": null,
   "reverted_at": null,
   "revert_commit": null,
