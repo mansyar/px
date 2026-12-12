@@ -1,6 +1,6 @@
 # shore — 96×80 auto-terrain tilemap
 
-**Profile** medium (96 px). **Parts** 6. **Materials** 4 (grass, sand, stone, wood).
+**Profile** medium (96 px). **Parts** 6. **Materials** 3 (grass, sand, stone).
 **Light** none declared; flat matte tiles with speckle shading. **Tilemap** auto
 (`terrain` + neighbor-mask `auto`), 16×16 tiles, 6×5 grid.
 

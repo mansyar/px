@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Rubric scorer for the seven authored assets.
+ * Rubric scorer for the nine authored assets (seven scored; `meadow`/`shore` await a future human scoring pass).
  *
  * This script is the *only* thing in the repository that talks to an image model.
  * It is never imported by the engine or by the test suite, and CI never runs it.
@@ -467,7 +467,7 @@ async function main() {
   const { record, entry: assetEntry } = readRecord(
     options.asset,
     /** @type {string} */ (options.pass),
-    options.replace || options.dryRun,
+    options.replace,
   );
 
   const response = await fetch(endpoint, {
@@ -562,11 +562,6 @@ async function main() {
   const line = `${options.asset} pass ${options.pass} (${model}): ${CRITERIA.map(
     (criterion, index) => `${criterion}=${values[index]}`,
   ).join(' ')}`;
-
-  if (options.dryRun) {
-    process.stdout.write(`${line}\n(dry run: nothing written to ${SCORES})\n`);
-    return;
-  }
 
   assetEntry.passes = assetEntry.passes
     .filter((previous) => previous.pass !== options.pass)
