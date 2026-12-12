@@ -806,18 +806,7 @@ export function argvFor(tool: string, params: Params): string[] {
       flag(argv, 'png', str(params.png));
       flag(argv, 'frame', str(params.frame));
       flag(argv, 'region', str(params.region));
-      // Tile flags ride the same argv; a lone sub_rect still emits them so
-      // the CLI raises its usage error instead of silently dropping it.
-      if (
-        params.tile_col !== undefined ||
-        params.tile_row !== undefined ||
-        params.sub_rect !== undefined
-      ) {
-        flag(argv, 'layer', str(params.layer));
-        flag(argv, 'tile-col', str(params.tile_col));
-        flag(argv, 'tile-row', str(params.tile_row));
-        flag(argv, 'sub-rect', str(params.sub_rect));
-      }
+      tileFlags(argv, params);
       break;
     }
     case 'px_histogram': {

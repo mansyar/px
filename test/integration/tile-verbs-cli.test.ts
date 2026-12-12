@@ -354,6 +354,8 @@ describe('crop tile addressing (CLI)', () => {
     expect(missing.code).toBe(1);
     expect(errorOf(missing.payload).code).toBe('E_USAGE');
     expect(errorOf(missing.payload).message).toBe('Missing --out');
+    expect(errorOf(missing.payload).hint).toContain('tile_col');
+    expect(errorOf(missing.payload).hint).not.toContain('--region x,y,w,h');
   });
 });
 

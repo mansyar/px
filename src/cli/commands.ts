@@ -957,6 +957,11 @@ interface ResolvedPixels {
   recipe?: Recipe;
 }
 
+/** A recipe source resolution: the parsed recipe is always present. */
+interface ResolvedRecipePixels extends ResolvedPixels {
+  recipe: Recipe;
+}
+
 /**
  * Resolves the single pixel source of the inspect-pixels and histogram verbs:
  * either --file <recipe> with an optional --frame (0 is the base frame,
@@ -1001,7 +1006,11 @@ function resolvePngPixelSource(png: string, cwd: string): ResolvedPixels {
 }
 
 /** Rasterizes one addressed recipe frame (--frame) into a pixel surface. */
-function resolveRecipePixelSource(args: ParsedArgs, cwd: string, filePath: string): ResolvedPixels {
+function resolveRecipePixelSource(
+  args: ParsedArgs,
+  cwd: string,
+  filePath: string,
+): ResolvedRecipePixels {
   const { recipe, warnings } = readSource(resolve(cwd, filePath), filePath);
   const selector = args.frame === undefined ? 0 : frameSelector(args.frame, 'frame', recipe);
   const frames = compileRecipeFrames(recipe);
@@ -1135,28 +1144,9 @@ function tileScopeRect(
  * read (the MCP order), then the shared core resolves identity plus pixels.
  */
 export function runInspectPixels(args: ParsedArgs, cwd: string): Record<string, unknown> {
-  const hasCol = args.tileCol !== undefined;
-  const hasRow = args.tileRow !== undefined;
-  const subRectText = presentFlag(args.subRect);
-  if (hasCol !== hasRow) {
-    throw usageError(
-      'Pass tile_col and tile_row together',
-      'Tile addressing needs both coordinates: tile_col for the column and tile_row for the row.',
-    );
-  }
-  if (!hasCol && subRectText !== undefined) {
-    throw usageError(
-      'sub_rect requires tile_col and tile_row',
-      'Address a tile cell with tile_col and tile_row before narrowing it with sub_rect.',
-    );
-  }
-  if (hasCol) {
-    if (args.regions.length > 0) {
-      throw usageError(
-        'Pass either region or tile addressing, not both',
-        'Use region for a canvas rectangle, or tile_col/tile_row (plus optional sub_rect) for one tile cell.',
-      );
-    }
+  const shape = tileFlagShape(args);
+  if (shape.active) {
+    assertTileRegionExclusive(args);
     const file = presentFlag(args.file);
     const png = args.png === '' ? undefined : args.png;
     if ((file === undefined) === (png === undefined)) {
@@ -1172,7 +1162,8 @@ export function runInspectPixels(args: ParsedArgs, cwd: string): Record<string, 
         'Point tile_col/tile_row at a recipe file (--file) whose tilemap declares the cell, or inspect the PNG with region.',
       );
     }
-    const subRect = subRectText === undefined ? undefined : parseSubRectFlag(subRectText);
+    const subRect =
+      shape.subRectText === undefined ? undefined : parseSubRectFlag(shape.subRectText);
     const { surface, source, warnings, recipe } = resolvePixelSource(args, cwd);
     if (recipe === undefined) {
       throw new PxError(
@@ -1244,14 +1235,11 @@ export function runHistogram(args: ParsedArgs, cwd: string): Record<string, unkn
     }
     const subRect =
       shape.subRectText === undefined ? undefined : parseSubRectFlag(shape.subRectText);
-    const { surface, source, warnings, recipe } = resolvePixelSource(args, cwd);
-    if (recipe === undefined) {
-      throw new PxError(
-        'E_BAD_PARAM',
-        'Tile addressing requires a recipe tilemap layer; a PNG has no tilemap',
-        'Point tile_col/tile_row at a recipe file (--file) whose tilemap declares the cell, or read the PNG with region.',
-      );
-    }
+    const { surface, source, warnings, recipe } = resolveRecipePixelSource(
+      args,
+      cwd,
+      file as string,
+    );
     const rect = tileScopeRect(args, recipe, subRect);
     const result = histogramRegion(surface, rect);
     const payload: Record<string, unknown> = {
@@ -1301,7 +1289,7 @@ export function runCrop(args: ParsedArgs, cwd: string): Record<string, unknown> 
     if (out === undefined) {
       throw usageError(
         'Missing --out',
-        'crop writes a new PNG: pass --out <crop.png> alongside --region x,y,w,h.',
+        'crop writes a new PNG: pass --out <crop.png> with tile_col/tile_row; do not combine with --region.',
       );
     }
     const file = presentFlag(args.file);
@@ -1321,14 +1309,11 @@ export function runCrop(args: ParsedArgs, cwd: string): Record<string, unknown> 
     }
     const subRect =
       shape.subRectText === undefined ? undefined : parseSubRectFlag(shape.subRectText);
-    const { surface, source, warnings, recipe } = resolvePixelSource(args, cwd);
-    if (recipe === undefined) {
-      throw new PxError(
-        'E_BAD_PARAM',
-        'Tile addressing requires a recipe tilemap layer; a PNG has no tilemap',
-        'Point tile_col/tile_row at a recipe file (--file) whose tilemap declares the cell, or read the PNG with region.',
-      );
-    }
+    const { surface, source, warnings, recipe } = resolveRecipePixelSource(
+      args,
+      cwd,
+      file as string,
+    );
     const rect = tileScopeRect(args, recipe, subRect);
     const cropped = cropSurfaceRgba(surface, rect);
     const pngBytes = encodePng(cropped.width, cropped.height, cropped.rgba);
@@ -1415,13 +1400,6 @@ export function runRenderDiff(args: ParsedArgs, cwd: string): Record<string, unk
     const subRect =
       shape.subRectText === undefined ? undefined : parseSubRectFlag(shape.subRectText);
     const rendered = resolveRecipePixelSource(args, cwd, file);
-    if (rendered.recipe === undefined) {
-      throw new PxError(
-        'E_BAD_PARAM',
-        'Tile addressing requires a recipe tilemap layer; a PNG has no tilemap',
-        'Point tile_col/tile_row at a recipe file (--file) whose tilemap declares the cell, or read the PNG with region.',
-      );
-    }
     const rect = tileScopeRect(args, rendered.recipe, subRect);
     const compared = resolvePngPixelSource(pngPath, cwd);
     const result = diffSurfacesRegion(rendered.surface, compared.surface, rect);

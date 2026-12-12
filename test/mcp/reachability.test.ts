@@ -237,9 +237,9 @@ const MAPPINGS: Mapping[] = [
     value: '0,0,2,2',
   },
   {
-    // Tile-addressing flags for the three scoped verbs: argvFor already emits
-    // them; the MCP tool special-cases tile queries in-process until the CLI
-    // mirror lands (Phase 2 of 20261212-tilemap-crop-diff-histogram).
+    // Tile-addressing flags for the three scoped verbs: argvFor emits them
+    // via tileFlags and the MCP tool forwards through the CLI path, so
+    // reachability covers MCP/CLI parity for tile queries.
     flag: 'layer',
     tool: 'px_histogram',
     params: { file: 'hero.px.json', layer: 'tilemap', tile_col: 0, tile_row: 0 },
