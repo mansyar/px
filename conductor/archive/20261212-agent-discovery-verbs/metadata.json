@@ -2,11 +2,11 @@
   "id": "20261212-agent-discovery-verbs",
   "title": "Agent Discovery Verbs",
   "type": "feature",
-  "status": "in_progress",
+  "status": "complete",
   "priority": "medium",
   "depends_on": [],
   "created_at": "2026-12-12T17:09:54+11:00",
-  "updated_at": "2026-12-12T17:11:16+11:00",
+  "updated_at": "2026-12-12T17:35:11+11:00",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "feat/20261212-agent-discovery-verbs",
@@ -22,10 +22,10 @@
   "review_verdict": "pass",
   "review_rounds": 1,
   "doc_sync": "done",
-  "pr_url": null,
+  "pr_url": "https://github.com/mansyar/px/pull/37",
   "reverted_at": null,
   "revert_commit": null,
   "revert_pr_url": null,
-  "archived_at": null,
-  "archive_path": null
+  "archived_at": "2026-12-12T17:35:11+11:00",
+  "archive_path": "conductor/archive/20261212-agent-discovery-verbs"
 }
