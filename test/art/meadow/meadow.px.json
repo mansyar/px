@@ -1,0 +1,495 @@
+{
+  "version": "1.5",
+  "meta": {
+    "name": "meadow",
+    "width": 64,
+    "height": 64,
+    "alpha_mode": "binary"
+  },
+  "palette": {
+    "dirt": {
+      "derive": {
+        "base": "#54351e",
+        "stops": 5
+      }
+    },
+    "flower": {
+      "derive": {
+        "base": "#8e2450",
+        "stops": 5
+      }
+    },
+    "grass": {
+      "derive": {
+        "base": "#2c5c1a",
+        "stops": 5
+      }
+    },
+    "stone": {
+      "derive": {
+        "base": "#9aa3ad",
+        "stops": 5
+      }
+    },
+    "wood": {
+      "derive": {
+        "base": "#54381f",
+        "stops": 5
+      }
+    }
+  },
+  "parts": {
+    "dirt": {
+      "material": "dirt",
+      "gloss": "matte"
+    },
+    "flowers": {
+      "material": "flower",
+      "gloss": "matte"
+    },
+    "grass": {
+      "material": "grass",
+      "gloss": "matte"
+    },
+    "stone": {
+      "material": "stone",
+      "gloss": "matte"
+    },
+    "tree": {
+      "material": "wood",
+      "gloss": "matte"
+    }
+  },
+  "anchors": {
+    "flower_patch": [
+      6,
+      38
+    ],
+    "path_start": [
+      24,
+      8
+    ],
+    "tree_top": [
+      56,
+      13
+    ]
+  },
+  "tilemap": {
+    "tile_width": 16,
+    "tile_height": 16,
+    "columns": 4,
+    "rows": 4,
+    "tileset": [
+      "grass",
+      "dirt",
+      "stone"
+    ],
+    "tiles": [
+      [
+        0,
+        1,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        2,
+        2
+      ]
+    ]
+  },
+  "layers": [
+    {
+      "id": "base",
+      "ops": [
+        {
+          "op": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 16,
+          "h": 16,
+          "color": "grass.t2",
+          "part": "grass"
+        },
+        {
+          "op": "rect",
+          "x": 3,
+          "y": 3,
+          "w": 2,
+          "h": 2,
+          "color": "grass.t1",
+          "part": "grass"
+        },
+        {
+          "op": "rect",
+          "x": 10,
+          "y": 4,
+          "w": 2,
+          "h": 2,
+          "color": "grass.t3",
+          "part": "grass"
+        },
+        {
+          "op": "rect",
+          "x": 7,
+          "y": 7,
+          "w": 2,
+          "h": 1,
+          "color": "grass.t0",
+          "part": "grass"
+        },
+        {
+          "op": "rect",
+          "x": 5,
+          "y": 10,
+          "w": 3,
+          "h": 1,
+          "color": "grass.t3",
+          "part": "grass"
+        },
+        {
+          "op": "rect",
+          "x": 12,
+          "y": 11,
+          "w": 2,
+          "h": 2,
+          "color": "grass.t1",
+          "part": "grass"
+        },
+        {
+          "op": "rect",
+          "x": 4,
+          "y": 13,
+          "w": 2,
+          "h": 1,
+          "color": "grass.t3",
+          "part": "grass"
+        },
+        {
+          "op": "rect",
+          "x": 16,
+          "y": 0,
+          "w": 16,
+          "h": 16,
+          "color": "dirt.t2",
+          "part": "dirt"
+        },
+        {
+          "op": "rect",
+          "x": 20,
+          "y": 3,
+          "w": 2,
+          "h": 2,
+          "color": "dirt.t3",
+          "part": "dirt"
+        },
+        {
+          "op": "rect",
+          "x": 26,
+          "y": 9,
+          "w": 3,
+          "h": 1,
+          "color": "dirt.t1",
+          "part": "dirt"
+        },
+        {
+          "op": "rect",
+          "x": 22,
+          "y": 12,
+          "w": 2,
+          "h": 2,
+          "color": "dirt.t3",
+          "part": "dirt"
+        },
+        {
+          "op": "rect",
+          "x": 28,
+          "y": 5,
+          "w": 2,
+          "h": 1,
+          "color": "dirt.t0",
+          "part": "dirt"
+        },
+        {
+          "op": "rect",
+          "x": 32,
+          "y": 0,
+          "w": 16,
+          "h": 16,
+          "color": "stone.t2",
+          "part": "stone"
+        },
+        {
+          "op": "rect",
+          "x": 41,
+          "y": 3,
+          "w": 3,
+          "h": 2,
+          "color": "stone.t0",
+          "part": "stone"
+        },
+        {
+          "op": "rect",
+          "x": 35,
+          "y": 8,
+          "w": 2,
+          "h": 2,
+          "color": "stone.t3",
+          "part": "stone"
+        },
+        {
+          "op": "rect",
+          "x": 43,
+          "y": 9,
+          "w": 2,
+          "h": 2,
+          "color": "stone.t3",
+          "part": "stone"
+        },
+        {
+          "op": "rect",
+          "x": 34,
+          "y": 12,
+          "w": 4,
+          "h": 2,
+          "color": "stone.t3",
+          "part": "stone"
+        }
+      ]
+    },
+    {
+      "id": "overlay",
+      "ops": [
+        {
+          "op": "rect",
+          "x": 53,
+          "y": 13,
+          "w": 8,
+          "h": 2,
+          "color": "wood.t0",
+          "part": "tree"
+        },
+        {
+          "op": "rect",
+          "x": 50,
+          "y": 15,
+          "w": 12,
+          "h": 3,
+          "color": "wood.t1",
+          "part": "tree"
+        },
+        {
+          "op": "rect",
+          "x": 49,
+          "y": 18,
+          "w": 13,
+          "h": 3,
+          "color": "wood.t2",
+          "part": "tree"
+        },
+        {
+          "op": "rect",
+          "x": 51,
+          "y": 21,
+          "w": 12,
+          "h": 2,
+          "color": "wood.t2",
+          "part": "tree"
+        },
+        {
+          "op": "rect",
+          "x": 55,
+          "y": 23,
+          "w": 3,
+          "h": 9,
+          "color": "wood.t2",
+          "part": "tree"
+        },
+        {
+          "op": "rect",
+          "x": 57,
+          "y": 23,
+          "w": 1,
+          "h": 9,
+          "color": "wood.t3",
+          "part": "tree"
+        },
+        {
+          "op": "rect",
+          "x": 54,
+          "y": 30,
+          "w": 5,
+          "h": 2,
+          "color": "wood.t3",
+          "part": "tree"
+        },
+        {
+          "op": "rect",
+          "x": 6,
+          "y": 38,
+          "w": 2,
+          "h": 2,
+          "color": "flower.t2",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 9,
+          "y": 39,
+          "w": 2,
+          "h": 1,
+          "color": "flower.t0",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 7,
+          "y": 41,
+          "w": 1,
+          "h": 2,
+          "color": "flower.t1",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 8,
+          "y": 44,
+          "w": 2,
+          "h": 2,
+          "color": "flower.t2",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 11,
+          "y": 45,
+          "w": 2,
+          "h": 1,
+          "color": "flower.t0",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 9,
+          "y": 47,
+          "w": 1,
+          "h": 2,
+          "color": "flower.t1",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 54,
+          "y": 40,
+          "w": 2,
+          "h": 2,
+          "color": "flower.t2",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 57,
+          "y": 41,
+          "w": 2,
+          "h": 1,
+          "color": "flower.t0",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 55,
+          "y": 43,
+          "w": 1,
+          "h": 2,
+          "color": "flower.t1",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 8,
+          "y": 54,
+          "w": 2,
+          "h": 2,
+          "color": "flower.t2",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 11,
+          "y": 55,
+          "w": 2,
+          "h": 1,
+          "color": "flower.t0",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 9,
+          "y": 57,
+          "w": 1,
+          "h": 2,
+          "color": "flower.t1",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 24,
+          "y": 52,
+          "w": 2,
+          "h": 2,
+          "color": "flower.t2",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 27,
+          "y": 53,
+          "w": 2,
+          "h": 1,
+          "color": "flower.t0",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 25,
+          "y": 55,
+          "w": 1,
+          "h": 2,
+          "color": "flower.t1",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 49,
+          "y": 27,
+          "w": 2,
+          "h": 2,
+          "color": "flower.t2",
+          "part": "flowers"
+        },
+        {
+          "op": "rect",
+          "x": 52,
+          "y": 28,
+          "w": 2,
+          "h": 1,
+          "color": "flower.t0",
+          "part": "flowers"
+        }
+      ]
+    }
+  ]
+}

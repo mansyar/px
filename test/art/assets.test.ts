@@ -8,7 +8,7 @@ import { parseRecipe } from '../../src/core/recipe/parse.js';
 import { recipeParts } from '../../src/core/recipe/types.js';
 
 /**
- * Guards the seven authored assets in `test/art/**`.
+ * Guards the nine authored assets in `test/art/**`.
  *
  * The digests here are the record of the art, not a scoring rubric: they prove the
  * committed recipe still renders to the committed image with no blocking lint finding.
@@ -19,7 +19,17 @@ import { recipeParts } from '../../src/core/recipe/types.js';
 const ROOT = join(process.cwd(), 'test/art');
 const MAX_CALLS = 20;
 
-const ASSETS = ['potion', 'sword', 'humanoid', 'chest', 'character', 'prop', 'scene'] as const;
+const ASSETS = [
+  'potion',
+  'sword',
+  'humanoid',
+  'chest',
+  'character',
+  'prop',
+  'scene',
+  'meadow',
+  'shore',
+] as const;
 
 const REQUIRED_ANCHORS: Record<string, string[]> = {
   potion: ['cork_top', 'base_pivot'],
@@ -29,6 +39,8 @@ const REQUIRED_ANCHORS: Record<string, string[]> = {
   character: ['hand', 'foot_origin'],
   prop: ['handle_top', 'base_pivot'],
   scene: ['well_center', 'rope_hook'],
+  meadow: ['tree_top', 'path_start'],
+  shore: ['sand_center', 'grass_origin'],
 };
 
 const workspaces: string[] = [];

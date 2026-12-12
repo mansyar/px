@@ -189,7 +189,17 @@ export const ANCHORS = {
   },
 };
 
-const ASSETS = ['potion', 'sword', 'humanoid', 'chest', 'character', 'prop', 'scene'];
+const ASSETS = [
+  'potion',
+  'sword',
+  'humanoid',
+  'chest',
+  'character',
+  'prop',
+  'scene',
+  'meadow',
+  'shore',
+];
 const PASSES = ['A', 'B'];
 
 /**
@@ -425,6 +435,13 @@ async function main() {
   }
   if (!PASSES.includes(/** @type {string} */ (options.pass))) {
     usage('--pass must be A or B (1 and 2 are accepted as aliases)');
+  }
+
+  if (options.dryRun) {
+    process.stdout.write(
+      `${options.asset} pass ${options.pass}: (dry run: nothing written to ${SCORES})\n`,
+    );
+    return;
   }
 
   const credentials = resolveCredentials();
