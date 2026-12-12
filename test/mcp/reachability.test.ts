@@ -237,6 +237,33 @@ const MAPPINGS: Mapping[] = [
     value: '0,0,2,2',
   },
   {
+    // Tile-addressing flags for the three scoped verbs: argvFor already emits
+    // them; the MCP tool special-cases tile queries in-process until the CLI
+    // mirror lands (Phase 2 of 20261212-tilemap-crop-diff-histogram).
+    flag: 'layer',
+    tool: 'px_histogram',
+    params: { file: 'hero.px.json', layer: 'tilemap', tile_col: 0, tile_row: 0 },
+    value: 'tilemap',
+  },
+  {
+    flag: 'tile-col',
+    tool: 'px_histogram',
+    params: { file: 'hero.px.json', tile_col: 0, tile_row: 0 },
+    value: '0',
+  },
+  {
+    flag: 'tile-row',
+    tool: 'px_histogram',
+    params: { file: 'hero.px.json', tile_col: 0, tile_row: 0 },
+    value: '0',
+  },
+  {
+    flag: 'sub-rect',
+    tool: 'px_histogram',
+    params: { file: 'hero.px.json', tile_col: 0, tile_row: 0, sub_rect: '0,0,2,2' },
+    value: '0,0,2,2',
+  },
+  {
     flag: 'file',
     tool: 'px_crop',
     params: { file: 'hero.px.json', region: '0,0,2,2', out: 'crop.png' },
@@ -267,6 +294,36 @@ const MAPPINGS: Mapping[] = [
     value: 'crop.png',
   },
   {
+    flag: 'layer',
+    tool: 'px_crop',
+    params: { file: 'hero.px.json', out: 'crop.png', layer: 'tilemap', tile_col: 0, tile_row: 0 },
+    value: 'tilemap',
+  },
+  {
+    flag: 'tile-col',
+    tool: 'px_crop',
+    params: { file: 'hero.px.json', out: 'crop.png', tile_col: 0, tile_row: 0 },
+    value: '0',
+  },
+  {
+    flag: 'tile-row',
+    tool: 'px_crop',
+    params: { file: 'hero.px.json', out: 'crop.png', tile_col: 0, tile_row: 0 },
+    value: '0',
+  },
+  {
+    flag: 'sub-rect',
+    tool: 'px_crop',
+    params: {
+      file: 'hero.px.json',
+      out: 'crop.png',
+      tile_col: 0,
+      tile_row: 0,
+      sub_rect: '0,0,2,2',
+    },
+    value: '0,0,2,2',
+  },
+  {
     flag: 'file',
     tool: 'px_render_diff',
     params: { file: 'hero.px.json', png: 'hero.png' },
@@ -283,6 +340,36 @@ const MAPPINGS: Mapping[] = [
     tool: 'px_render_diff',
     params: { file: 'hero.px.json', png: 'hero.png' },
     value: 'hero.png',
+  },
+  {
+    flag: 'layer',
+    tool: 'px_render_diff',
+    params: { file: 'hero.px.json', png: 'hero.png', layer: 'tilemap', tile_col: 0, tile_row: 0 },
+    value: 'tilemap',
+  },
+  {
+    flag: 'tile-col',
+    tool: 'px_render_diff',
+    params: { file: 'hero.px.json', png: 'hero.png', tile_col: 0, tile_row: 0 },
+    value: '0',
+  },
+  {
+    flag: 'tile-row',
+    tool: 'px_render_diff',
+    params: { file: 'hero.px.json', png: 'hero.png', tile_col: 0, tile_row: 0 },
+    value: '0',
+  },
+  {
+    flag: 'sub-rect',
+    tool: 'px_render_diff',
+    params: {
+      file: 'hero.px.json',
+      png: 'hero.png',
+      tile_col: 0,
+      tile_row: 0,
+      sub_rect: '0,0,2,2',
+    },
+    value: '0,0,2,2',
   },
   {
     flag: 'debug',

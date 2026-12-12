@@ -14,17 +14,17 @@
 - **Covers:** FR-1, FR-2, FR-3, FR-4, FR-5, AC-1, AC-2, AC-3, AC-4, AC-5
 - **Touches:** `src/mcp/**`, `src/core/**`, `test/**`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** complete
 
-- [ ] **P1.T1: Inventory and semantics pinning** — covers: FR-4
-  - [ ] **P1.T1.1: Pin reuse points** — confirm the shared addressing/resolver helpers from `20261212-tilemap-inspection`, the exact parameter shapes for the three verbs, multi-tilemap disambiguation, and whether a scope echo field is needed; record in `verification/phase-1.md` BEFORE implementation code.
-  - [ ] **P1.T1.2: Pin CLI flag names** — confirm the shipped inspect CLI flag spelling to mirror for the three verbs in Phase 2.
-- [ ] **P1.T2: Scoped core execution** — covers: FR-1, FR-2, FR-3
-  - [ ] **P1.T2.1: Resolve cell scope** — reuse inspect scope resolution (sole-tilemap default, layer check, sub-rect rules, structured errors) for the three verbs.
-  - [ ] **P1.T2.2: Scope the three verbs** — crop writes the cell PNG; histogram counts the scope; render-diff restricts comparison to the scope; existing payload shapes kept.
-- [ ] **P1.T3: MCP wiring and tests** — covers: FR-1, FR-2, FR-3, FR-4, FR-5
-  - [ ] **P1.T3.1: MCP schemas** — additive optional addressing params on the three tools; mutual exclusivity with pixel region enforced.
-  - [ ] **P1.T3.2: Tests** — explicit/auto cells, sub-rects, PNG-addressing errors, OOB/non-tilemap/unknown-layer errors, non-tile payload regressions.
+- [x] **P1.T1: Inventory and semantics pinning** — covers: FR-4
+  - [x] **P1.T1.1: Pin reuse points** — confirm the shared addressing/resolver helpers from `20261212-tilemap-inspection`, the exact parameter shapes for the three verbs, multi-tilemap disambiguation, and whether a scope echo field is needed; record in `verification/phase-1.md` BEFORE implementation code.
+  - [x] **P1.T1.2: Pin CLI flag names** — confirm the shipped inspect CLI flag spelling to mirror for the three verbs in Phase 2.
+- [x] **P1.T2: Scoped core execution** — covers: FR-1, FR-2, FR-3
+  - [x] **P1.T2.1: Resolve cell scope** — reuse inspect scope resolution (sole-tilemap default, layer check, sub-rect rules, structured errors) for the three verbs.
+  - [x] **P1.T2.2: Scope the three verbs** — crop writes the cell PNG; histogram counts the scope; render-diff restricts comparison to the scope; existing payload shapes kept.
+- [x] **P1.T3: MCP wiring and tests** — covers: FR-1, FR-2, FR-3, FR-4, FR-5
+  - [x] **P1.T3.1: MCP schemas** — additive optional addressing params on the three tools; mutual exclusivity with pixel region enforced.
+  - [x] **P1.T3.2: Tests** — explicit/auto cells, sub-rects, PNG-addressing errors, OOB/non-tilemap/unknown-layer errors, non-tile payload regressions.
 
 ## Phase 2: CLI Mirror and Proofs
 

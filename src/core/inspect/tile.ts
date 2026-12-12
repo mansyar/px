@@ -195,16 +195,20 @@ function validateSubRect(
   return { x, y, w, h };
 }
 
+/** The resolved scope of one tile cell: RM-9 identity plus its canvas rect. */
+export interface TileCellScope {
+  tile: TileIdentity;
+  rect: PixelRect;
+}
+
 /**
- * Inspect one tile cell of a recipe frame surface: RM-9 identity plus the
- * rendered pixels (full cell by default, or the validated sub-cell rect).
- * `surface` is the flattened frame the recipe compiled to, in canvas pixels.
+ * Resolve one tile cell to its RM-9 identity and canvas-space scope rect
+ * (full cell by default, or the validated sub-cell rect). This is the single
+ * scope-resolution path shared by tile-addressed inspect, crop, histogram,
+ * and render-diff: layer/cell/sub-rect validation and error wording are
+ * identical for every verb, and rects are never clamped.
  */
-export function inspectTileCell(
-  recipe: Recipe,
-  surface: PixelSurface,
-  query: TileCellQuery,
-): TileInspectResult {
+export function resolveTileCellScope(recipe: Recipe, query: TileCellQuery): TileCellScope {
   const tilemap = tilemapForLayer(recipe, query.layer);
   const { col, row } = query;
   validateCell(col, row, tilemap.columns, tilemap.rows);
@@ -236,6 +240,20 @@ export function inspectTileCell(
     w: subRect.w,
     h: subRect.h,
   };
+  return { tile, rect };
+}
+
+/**
+ * Inspect one tile cell of a recipe frame surface: RM-9 identity plus the
+ * rendered pixels (full cell by default, or the validated sub-cell rect).
+ * `surface` is the flattened frame the recipe compiled to, in canvas pixels.
+ */
+export function inspectTileCell(
+  recipe: Recipe,
+  surface: PixelSurface,
+  query: TileCellQuery,
+): TileInspectResult {
+  const { tile, rect } = resolveTileCellScope(recipe, query);
   const { pixels, counts } = inspectRegion(surface, rect);
   return { tile, rect, pixels, counts };
 }

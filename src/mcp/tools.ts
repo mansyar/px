@@ -6,17 +6,34 @@
  * envelope verbatim. That is the whole parity argument (P6.T2.2) — there is one
  * implementation of every verb, and the transport only decides how the envelope
  * travels — tile-addressed `px_inspect_pixels` included, so there is exactly
- * one implementation of every verb.
+ * one implementation of every verb. The one Phase-1 exception: tile-addressed
+ * `px_crop` / `px_histogram` / `px_render_diff` calls run the shared core
+ * directly (below) until the CLI mirror lands and restores argv routing.
  *
  * Diagnostics never go to stdout: stdout carries protocol frames only.
  */
 
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 import { SUBJECTS } from '../brief/index.js';
+import { failureEnvelope, successEnvelope } from '../cli/envelope.js';
 import { runCli } from '../cli/main.js';
+import { compileRecipeFrames } from '../core/compile.js';
+import { causeMessage, internalError, PxError, type PxWarning } from '../core/errors.js';
 import { CATALOG_KINDS } from '../core/inspect/catalog.js';
+import { cropSurfaceRgba } from '../core/inspect/crop.js';
+import {
+  diffSurfacesRegion,
+  histogramRegion,
+  type PixelRect,
+  type PixelSurface,
+} from '../core/inspect/pixels.js';
+import { resolveTileCellScope, type TileCellQuery } from '../core/inspect/tile.js';
+import { parseRecipe } from '../core/recipe/parse.js';
+import type { Recipe } from '../core/recipe/types.js';
+import { rasterizeSlots } from '../render/flatten.js';
+import { decodePng, encodePng } from '../render/png.js';
 
 export type Params = Record<string, unknown>;
 
@@ -378,7 +395,7 @@ export const TOOL_DEFINITIONS: Tool[] = [
   {
     name: 'px_histogram',
     description:
-      'Count the exact colours of one rectangle of a recipe frame or a PNG, keyed by full RGBA with palette slot index (null for PNG), hex colour (null when transparent), alpha and count, ordered by count descending. Pass exactly one of file or png; region defaults to the full canvas and must lie fully inside it.',
+      'Count the exact colours of one rectangle of a recipe frame or a PNG, keyed by full RGBA with palette slot index (null for PNG), hex colour (null when transparent), alpha and count, ordered by count descending. Pass exactly one of file or png; region defaults to the full canvas and must lie fully inside it. Alternatively pass tile_col and tile_row (recipe tilemaps only) to count one tile cell — full or sub_rect — only.',
     inputSchema: schema(
       {
         file: FILE,
@@ -393,7 +410,28 @@ export const TOOL_DEFINITIONS: Tool[] = [
         },
         region: {
           type: 'string',
-          description: 'One rectangle as x,y,w,h in canvas pixels. Omit for the full canvas.',
+          description:
+            'One rectangle as x,y,w,h in canvas pixels. Omit for the full canvas. Mutually exclusive with tile_col/tile_row.',
+        },
+        layer: {
+          type: 'string',
+          description:
+            'Tile-addressing layer reference. Only "tilemap" addresses tiles; omit it to use the recipe\'s sole tilemap layer. A declared non-tilemap layer or an unknown layer is a structured error.',
+        },
+        tile_col: {
+          type: 'integer',
+          description:
+            'Zero-based tilemap column to histogram (with tile_row). Recipe files only; a PNG has no tilemap.',
+        },
+        tile_row: {
+          type: 'integer',
+          description:
+            'Zero-based tilemap row to histogram (with tile_col). Column and row must lie inside the tilemap grid; out-of-grid cells are a structured error, never clamped.',
+        },
+        sub_rect: {
+          type: 'string',
+          description:
+            "Optional sub-cell rectangle as x,y,w,h relative to the addressed cell's top-left corner. Omit for the full cell. It must lie fully inside the cell; partially outside is a structured error, never clamped.",
         },
         strict: STRICT,
       },
@@ -403,7 +441,7 @@ export const TOOL_DEFINITIONS: Tool[] = [
   {
     name: 'px_crop',
     description:
-      'Write an exact PNG of one rectangle cropped from a recipe frame or a PNG. Pass exactly one of file or png; region (x,y,w,h) and out are required and the rectangle must lie fully inside the canvas (out-of-bounds is an error, never clamped). Returns the written path, dimensions and byte size; no image block is returned.',
+      'Write an exact PNG of one rectangle cropped from a recipe frame or a PNG. Pass exactly one of file or png; either region (x,y,w,h) or tile_col/tile_row addressing one tile cell (full or sub_rect, recipe tilemaps only) selects the rectangle, out is required, and the rectangle must lie fully inside its bounds (out-of-bounds is an error, never clamped). Returns the written path, dimensions and byte size; no image block is returned.',
     inputSchema: schema(
       {
         file: FILE,
@@ -418,18 +456,39 @@ export const TOOL_DEFINITIONS: Tool[] = [
         },
         region: {
           type: 'string',
-          description: 'Required rectangle as x,y,w,h in canvas pixels.',
+          description:
+            'Rectangle as x,y,w,h in canvas pixels. Required unless tile_col/tile_row address a tile cell; mutually exclusive with tile addressing.',
+        },
+        layer: {
+          type: 'string',
+          description:
+            'Tile-addressing layer reference. Only "tilemap" addresses tiles; omit it to use the recipe\'s sole tilemap layer. A declared non-tilemap layer or an unknown layer is a structured error.',
+        },
+        tile_col: {
+          type: 'integer',
+          description:
+            'Zero-based tilemap column to crop (with tile_row). Recipe files only; a PNG has no tilemap.',
+        },
+        tile_row: {
+          type: 'integer',
+          description:
+            'Zero-based tilemap row to crop (with tile_col). Column and row must lie inside the tilemap grid; out-of-grid cells are a structured error, never clamped.',
+        },
+        sub_rect: {
+          type: 'string',
+          description:
+            "Optional sub-cell rectangle as x,y,w,h relative to the addressed cell's top-left corner. Omit for the full cell. It must lie fully inside the cell; partially outside is a structured error, never clamped.",
         },
         out: { type: 'string', description: 'Required path of the cropped PNG to write.' },
         strict: STRICT,
       },
-      ['region', 'out'],
+      ['out'],
     ),
   },
   {
     name: 'px_render_diff',
     description:
-      'Rasterize one recipe frame and diff it, RGBA byte for byte, against a PNG: equality, total pixels, mismatched count and the tight bounding box of differences. file and png are both required; png is the comparison image, not a source. Dimension mismatches are errors.',
+      'Rasterize one recipe frame and diff it, RGBA byte for byte, against a PNG: equality, total pixels, mismatched count and the tight bounding box of differences. file and png are both required; png is the comparison image, not a source. Dimension mismatches are errors. Optionally pass tile_col and tile_row (recipe tilemaps only) to restrict the comparison to one tile cell — full or sub_rect — echoing its rect; pixels outside the cell never count.',
     inputSchema: schema(
       {
         file: FILE,
@@ -441,6 +500,26 @@ export const TOOL_DEFINITIONS: Tool[] = [
         png: {
           type: 'string',
           description: 'Comparison PNG path, resolved against the server cwd.',
+        },
+        layer: {
+          type: 'string',
+          description:
+            'Tile-addressing layer reference. Only "tilemap" addresses tiles; omit it to use the recipe\'s sole tilemap layer. A declared non-tilemap layer or an unknown layer is a structured error.',
+        },
+        tile_col: {
+          type: 'integer',
+          description:
+            'Zero-based tilemap column to diff (with tile_row). The comparison is restricted to this cell; recipe files only.',
+        },
+        tile_row: {
+          type: 'integer',
+          description:
+            'Zero-based tilemap row to diff (with tile_col). Column and row must lie inside the tilemap grid; out-of-grid cells are a structured error, never clamped.',
+        },
+        sub_rect: {
+          type: 'string',
+          description:
+            "Optional sub-cell rectangle as x,y,w,h relative to the addressed cell's top-left corner. Omit for the full cell. It must lie fully inside the cell; partially outside is a structured error, never clamped.",
         },
         strict: STRICT,
       },
@@ -560,6 +639,24 @@ function flag(argv: string[], name: string, value: string | undefined): void {
 function booleanFlag(argv: string[], name: string, value: unknown): void {
   if (value === true) {
     argv.push(`--${name}`);
+  }
+}
+
+/**
+ * Tile flags ride the same argv (Phase 2 consumes them in the CLI); a lone
+ * sub_rect still emits them so the usage error surfaces instead of the param
+ * being silently dropped. Mirrors the px_inspect_pixels emission condition.
+ */
+function tileFlags(argv: string[], params: Params): void {
+  if (
+    params.tile_col !== undefined ||
+    params.tile_row !== undefined ||
+    params.sub_rect !== undefined
+  ) {
+    flag(argv, 'layer', str(params.layer));
+    flag(argv, 'tile-col', str(params.tile_col));
+    flag(argv, 'tile-row', str(params.tile_row));
+    flag(argv, 'sub-rect', str(params.sub_rect));
   }
 }
 
@@ -747,6 +844,7 @@ export function argvFor(tool: string, params: Params): string[] {
       flag(argv, 'png', str(params.png));
       flag(argv, 'frame', str(params.frame));
       flag(argv, 'region', str(params.region));
+      tileFlags(argv, params);
       break;
     }
     case 'px_crop': {
@@ -755,6 +853,7 @@ export function argvFor(tool: string, params: Params): string[] {
       flag(argv, 'png', str(params.png));
       flag(argv, 'frame', str(params.frame));
       flag(argv, 'region', str(params.region));
+      tileFlags(argv, params);
       flag(argv, 'out', str(params.out));
       break;
     }
@@ -763,6 +862,7 @@ export function argvFor(tool: string, params: Params): string[] {
       flag(argv, 'file', file);
       flag(argv, 'frame', str(params.frame));
       flag(argv, 'png', str(params.png));
+      tileFlags(argv, params);
       break;
     }
     case 'px_validate': {
@@ -806,6 +906,295 @@ export function argvFor(tool: string, params: Params): string[] {
   return argv;
 }
 
+/**
+ * Tile-addressed execution for the three region verbs (Phase 1 only).
+ *
+ * The CLI mirror lands in Phase 2 (`src/cli/**` is outside this phase's
+ * Touches), so a tile-addressed call runs the shared core directly here —
+ * the approach the inspection track used for its Phase 1 phase before
+ * CLI-routing `px_inspect_pixels`. Ordering, error wording, payload shapes,
+ * and envelopes mirror the CLI implementations in `src/cli/commands.ts`
+ * (`runHistogram` / `runCrop` / `runRenderDiff`, and the tile branch of
+ * `runInspectPixels`) exactly; non-tile calls keep the argv -> runCli path.
+ * Phase 2 deletes this block once the CLI consumes the tile flags argvFor
+ * already emits.
+ */
+const TILE_VERBS: Record<string, string> = {
+  px_histogram: 'histogram',
+  px_crop: 'crop',
+  px_render_diff: 'render-diff',
+};
+
+function tileUsageError(message: string, hint: string): PxError {
+  return new PxError('E_USAGE', message, hint);
+}
+
+/** An empty-string param reads the same as an omitted one (CLI presentFlag). */
+function presentParam(value: unknown): string | undefined {
+  const text = str(value);
+  return text === '' ? undefined : text;
+}
+
+/** Tile coordinates reach the core unvalidated so its E_BAD_PARAM wording is shared. */
+function tileNumberParam(value: unknown): number {
+  const text = str(value);
+  return text === undefined || text.trim() === '' ? Number.NaN : Number(text);
+}
+
+/** Parse a sub_rect "x,y,w,h" string; shape errors mirror the CLI wording. */
+function parseSubRectParam(value: string): PixelRect {
+  const parts = value.split(',').map((entry) => entry.trim());
+  if (parts.length !== 4) {
+    throw tileUsageError(
+      `sub_rect is not x,y,w,h: "${value}"`,
+      'Pass sub_rect x,y,w,h with integers inside the addressed cell.',
+    );
+  }
+  const numbers = parts.map((entry) => Number(entry));
+  if (parts.some((entry) => entry === '') || numbers.some((entry) => !Number.isInteger(entry))) {
+    throw tileUsageError(
+      `sub_rect contains a non-integer: "${value}"`,
+      'Pass four integers: x,y,w,h.',
+    );
+  }
+  const [x = 0, y = 0, w = 0, h = 0] = numbers;
+  return { x, y, w, h };
+}
+
+function mergeTileWarnings(...groups: PxWarning[][]): PxWarning[] {
+  const seen = new Set<string>();
+  const merged: PxWarning[] = [];
+  for (const group of groups) {
+    for (const warning of group) {
+      const key = JSON.stringify(warning);
+      if (seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+      merged.push(warning);
+    }
+  }
+  return merged;
+}
+
+/**
+ * Frame addressing mirrors the CLI frameSelector: an exact declared id wins,
+ * a canonical number is a logical index, any other spelling an exact id.
+ */
+function tileFrameSelector(value: string, recipe: Recipe): number | string {
+  if ((recipe.frames ?? []).some((frame) => frame.id === value)) {
+    return value;
+  }
+  const numeric = Number(value);
+  return Number.isInteger(numeric) && String(numeric) === value ? numeric : value;
+}
+
+interface TileRecipeSurface {
+  surface: PixelSurface;
+  source: Record<string, unknown>;
+  warnings: PxWarning[];
+  recipe: Recipe;
+}
+
+/** Reads and rasterizes one recipe frame, mirroring resolveRecipePixelSource. */
+function resolveTileRecipeSurface(
+  cwd: string,
+  filePath: string,
+  frameText: string | undefined,
+): TileRecipeSurface {
+  const target = resolve(cwd, filePath);
+  if (!existsSync(target)) {
+    throw new PxError(
+      'E_FILE_NOT_FOUND',
+      `Recipe not found: ${filePath}`,
+      'Check the path passed to --file; it is resolved against the working directory.',
+    );
+  }
+  const parsed = parseRecipe(readFileSync(target, 'utf8'), { baseDir: dirname(target) });
+  const selector = frameText === undefined ? 0 : tileFrameSelector(frameText, parsed.recipe);
+  const frames = compileRecipeFrames(parsed.recipe);
+  const chosen =
+    typeof selector === 'number'
+      ? frames.find((frame) => frame.index === selector)
+      : frames.find((frame) => frame.id === selector);
+  if (chosen === undefined) {
+    throw tileUsageError(
+      `No frame ${JSON.stringify(frameText ?? '0')} in ${filePath}`,
+      'Address frame 0 for the base frame, a logical index from 1 for declared frames, or an exact declared frame id.',
+    );
+  }
+  const compiled = chosen.compiled;
+  return {
+    surface: {
+      width: compiled.width,
+      height: compiled.height,
+      indices: Int32Array.from(compiled.flattened),
+      rgba: rasterizeSlots(compiled.flattened, compiled.width, compiled.height, compiled.slots),
+    },
+    source: {
+      kind: 'recipe',
+      file: filePath,
+      frame: chosen.index,
+      ...(chosen.id === undefined ? {} : { frame_id: chosen.id }),
+    },
+    warnings: mergeTileWarnings(parsed.warnings, compiled.warnings),
+    recipe: parsed.recipe,
+  };
+}
+
+/** Decodes a PNG file with the strict reader diff uses into a pixel surface. */
+function readComparedSurface(cwd: string, pngPath: string): PixelSurface {
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(readFileSync(resolve(cwd, pngPath)));
+  } catch (error) {
+    throw new PxError(
+      'E_FILE_NOT_FOUND',
+      `Cannot read PNG ${pngPath}: ${causeMessage(error)}`,
+      'Check the path passed to --png; it is resolved against the working directory.',
+    );
+  }
+  const decoded = decodePng(bytes);
+  return { width: decoded.width, height: decoded.height, indices: null, rgba: decoded.rgba };
+}
+
+function writeTileOut(target: string, data: Uint8Array): void {
+  try {
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, data);
+  } catch (cause) {
+    throw new PxError(
+      'E_WRITE_FAILED',
+      `Could not write ${target}: ${causeMessage(cause)}`,
+      'Pass --out as a path the process can write to, such as one under the working directory.',
+    );
+  }
+}
+
+/**
+ * Runs one tile-addressed histogram/crop/render-diff call and returns its
+ * payload (the envelope command is the verb name). Error ordering mirrors
+ * the CLI tile branch: usage shape, then per-verb required/source shape,
+ * then the PNG refusal, then sub_rect parsing, then recipe resolution,
+ * then core scope resolution, then scoped execution.
+ */
+function runTileAddressed(command: string, params: Params, cwd: string): Record<string, unknown> {
+  const hasCol = params.tile_col !== undefined;
+  const hasRow = params.tile_row !== undefined;
+  const subRectText = presentParam(params.sub_rect);
+  if (hasCol !== hasRow) {
+    throw tileUsageError(
+      'Pass tile_col and tile_row together',
+      'Tile addressing needs both coordinates: tile_col for the column and tile_row for the row.',
+    );
+  }
+  if (!hasCol && subRectText !== undefined) {
+    throw tileUsageError(
+      'sub_rect requires tile_col and tile_row',
+      'Address a tile cell with tile_col and tile_row before narrowing it with sub_rect.',
+    );
+  }
+  if (hasCol && presentParam(params.region) !== undefined) {
+    throw tileUsageError(
+      'Pass either region or tile addressing, not both',
+      'Use region for a canvas rectangle, or tile_col/tile_row (plus optional sub_rect) for one tile cell.',
+    );
+  }
+  const file = presentParam(params.file);
+  const png = presentParam(params.png);
+  const out = command === 'crop' ? presentParam(params.out) : undefined;
+  let comparedPng: string | undefined;
+  if (command === 'crop' && out === undefined) {
+    throw tileUsageError(
+      'Missing --out',
+      'crop writes a new PNG: pass --out <crop.png> alongside --region x,y,w,h.',
+    );
+  }
+  if (command === 'render-diff') {
+    if (file === undefined) {
+      throw tileUsageError(
+        'Missing --file',
+        'render-diff renders a recipe frame: pass --file <recipe.px.json> with --frame.',
+      );
+    }
+    if (png === undefined) {
+      throw tileUsageError(
+        'Missing --png',
+        'render-diff compares against a rendered PNG: pass --png <image.png>.',
+      );
+    }
+    comparedPng = png;
+  } else {
+    if ((file === undefined) === (png === undefined)) {
+      throw tileUsageError(
+        'Pass exactly one of --file or --png',
+        'inspect-pixels, histogram, and crop read either a recipe frame (--file <recipe.px.json> with --frame) or a rendered PNG (--png <image.png>), never both.',
+      );
+    }
+    if (png !== undefined) {
+      throw new PxError(
+        'E_BAD_PARAM',
+        'Tile addressing requires a recipe tilemap layer; a PNG has no tilemap',
+        'Point tile_col/tile_row at a recipe file (--file) whose tilemap declares the cell, or read the PNG with region.',
+      );
+    }
+  }
+  const subRect = subRectText === undefined ? undefined : parseSubRectParam(subRectText);
+  const resolved = resolveTileRecipeSurface(cwd, file as string, presentParam(params.frame));
+  const query: TileCellQuery = {
+    layer: presentParam(params.layer),
+    col: tileNumberParam(params.tile_col),
+    row: tileNumberParam(params.tile_row),
+    ...(subRect === undefined ? {} : { subRect }),
+  };
+  const { rect } = resolveTileCellScope(resolved.recipe, query);
+  const { surface } = resolved;
+  const rectPayload = { x: rect.x, y: rect.y, w: rect.w, h: rect.h };
+  let payload: Record<string, unknown>;
+  if (command === 'histogram') {
+    const result = histogramRegion(surface, rect);
+    payload = {
+      source: resolved.source,
+      canvas: { width: surface.width, height: surface.height },
+      rect: rectPayload,
+      total: result.total,
+      transparent: result.transparent,
+      painted: result.painted,
+      colors: result.colors,
+    };
+  } else if (command === 'crop') {
+    const cropped = cropSurfaceRgba(surface, rect);
+    const pngBytes = encodePng(cropped.width, cropped.height, cropped.rgba);
+    writeTileOut(resolve(cwd, out as string), pngBytes);
+    payload = {
+      source: resolved.source,
+      canvas: { width: surface.width, height: surface.height },
+      rect: rectPayload,
+      out,
+      width: cropped.width,
+      height: cropped.height,
+      bytes: pngBytes.length,
+    };
+  } else {
+    const compared = readComparedSurface(cwd, comparedPng as string);
+    const result = diffSurfacesRegion(surface, compared, rect);
+    payload = {
+      source: resolved.source,
+      png: comparedPng,
+      canvas: { width: surface.width, height: surface.height },
+      rect: rectPayload,
+      equal: result.equal,
+      total: result.total,
+      mismatched: result.mismatched,
+      bounds: result.bounds,
+    };
+  }
+  if (resolved.warnings.length > 0) {
+    payload.warnings = resolved.warnings;
+  }
+  return payload;
+}
+
 function pngBlock(path: string, cwd: string): ImageBlock | null {
   try {
     const bytes = readFileSync(resolve(cwd, path));
@@ -824,14 +1213,30 @@ function pngBlock(path: string, cwd: string): ImageBlock | null {
 export function callTool(tool: string, params: Params, options: { cwd?: string } = {}): ToolResult {
   const cwd = options.cwd ?? process.cwd();
   let text = '';
-  const argv = argvFor(tool, params);
-  runCli(argv, {
-    cwd,
-    stdout: (chunk) => {
-      text += chunk;
-    },
-    stderr: () => undefined,
-  });
+  const tileVerb = TILE_VERBS[tool];
+  if (
+    tileVerb !== undefined &&
+    (params.tile_col !== undefined ||
+      params.tile_row !== undefined ||
+      presentParam(params.sub_rect) !== undefined)
+  ) {
+    // Phase-1 tile path: run the shared core directly (see runTileAddressed).
+    try {
+      text = successEnvelope(tileVerb, runTileAddressed(tileVerb, params, cwd), false);
+    } catch (cause) {
+      const error = cause instanceof PxError ? cause : internalError(cause);
+      text = failureEnvelope(tileVerb, error, false);
+    }
+  } else {
+    const argv = argvFor(tool, params);
+    runCli(argv, {
+      cwd,
+      stdout: (chunk) => {
+        text += chunk;
+      },
+      stderr: () => undefined,
+    });
+  }
   const envelope = JSON.parse(text.trim() === '' ? '{}' : text) as Record<string, unknown>;
   const content: Array<TextBlock | ImageBlock> = [{ type: 'text', text: text.trimEnd() }];
 

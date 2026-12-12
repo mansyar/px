@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PxError } from '../../src/core/errors.js';
 import {
+  diffSurfacesRegion,
   histogramRegion,
   inspectRegion,
   type PixelSurface,
@@ -209,5 +210,55 @@ describe('histogramRegion', () => {
         rect,
       ).colors,
     ).toEqual(expected);
+  });
+});
+
+describe('diffSurfacesRegion', () => {
+  function changedSurface(
+    x: number,
+    y: number,
+    rgba: readonly [number, number, number, number],
+  ): PixelSurface {
+    const base = recipeSurface();
+    const copy = Uint8Array.from(base.rgba);
+    copy.set(rgba, (y * base.width + x) * 4);
+    return { ...base, rgba: copy };
+  }
+
+  it('scopes the comparison: differences outside the rect are invisible, total is the rect area', () => {
+    const rect = { x: 0, y: 0, w: 2, h: 1 };
+    // (3, 0) is green in the base surface and outside the rect.
+    const other = changedSurface(3, 0, [255, 0, 0, 255]);
+    expect(diffSurfacesRegion(recipeSurface(), other, rect)).toEqual({
+      equal: true,
+      total: 2,
+      mismatched: 0,
+      bounds: null,
+    });
+  });
+
+  it('reports mismatches inside the rect with bounds in canvas coordinates', () => {
+    const rect = { x: 0, y: 0, w: 4, h: 3 };
+    const other = changedSurface(1, 0, [0, 255, 0, 255]);
+    expect(diffSurfacesRegion(recipeSurface(), other, rect)).toEqual({
+      equal: false,
+      total: 12,
+      mismatched: 1,
+      bounds: { x: 1, y: 0, width: 1, height: 1 },
+    });
+  });
+
+  it('still refuses surfaces of different dimensions before scoping (E_DIFF_SIZE)', () => {
+    expect(
+      codeOf(() => diffSurfacesRegion(recipeSurface(), pngSurface(), { x: 0, y: 0, w: 1, h: 1 })),
+    ).toBe('E_DIFF_SIZE');
+  });
+
+  it('refuses a rect outside the canvas instead of clamping (E_BAD_PARAM)', () => {
+    expect(
+      codeOf(() =>
+        diffSurfacesRegion(recipeSurface(), recipeSurface(), { x: 3, y: 0, w: 2, h: 1 }),
+      ),
+    ).toBe('E_BAD_PARAM');
   });
 });

@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { compileRecipeFrames } from '../../src/core/compile.js';
 import { PxError } from '../../src/core/errors.js';
 import type { PixelSurface } from '../../src/core/inspect/pixels.js';
-import { inspectTileCell } from '../../src/core/inspect/tile.js';
+import { inspectTileCell, resolveTileCellScope } from '../../src/core/inspect/tile.js';
 import { parseRecipe } from '../../src/core/recipe/parse.js';
 import type { Recipe } from '../../src/core/recipe/types.js';
 import { resolveAutoTileCell, resolveAutoTiles } from '../../src/core/tilemap.js';
@@ -326,5 +326,46 @@ describe('inspectTileCell structured errors', () => {
     );
     expect(named.code).toBe('E_BAD_PARAM');
     expect(named.message).toContain('no tilemap layer');
+  });
+});
+
+describe('resolveTileCellScope (shared scope path for crop/histogram/render-diff)', () => {
+  it('explicit cell: identity plus the full-cell canvas rect by default', () => {
+    const recipe = explicitRecipe();
+    const scope = resolveTileCellScope(recipe, { col: 1, row: 0 });
+    expect(scope.rect).toEqual({ x: 8, y: 0, w: 8, h: 8 });
+    expect(scope.tile).toMatchObject({
+      kind: 'explicit',
+      index: 1,
+      source: 'stone',
+      col: 1,
+      row: 0,
+    });
+  });
+
+  it('auto cell: identity comes from the shipped auto resolver, rect is the full cell', () => {
+    const recipe = autoRecipe();
+    const scope = resolveTileCellScope(recipe, { col: 1, row: 0 });
+    expect(scope.rect).toEqual({ x: 8, y: 0, w: 8, h: 8 });
+    expect(scope.tile).toMatchObject({ kind: 'auto', source: 'stone', col: 1, row: 0 });
+  });
+
+  it('sub-cell rect narrows the scope relative to the cell origin', () => {
+    const recipe = explicitRecipe();
+    const scope = resolveTileCellScope(recipe, {
+      col: 1,
+      row: 0,
+      subRect: { x: 2, y: 2, w: 2, h: 1 },
+    });
+    expect(scope.rect).toEqual({ x: 10, y: 2, w: 2, h: 1 });
+  });
+
+  it('shares the inspect error wording: out-of-grid cell names the col/row bounds', () => {
+    const recipe = explicitRecipe();
+    const error = thrown(() => resolveTileCellScope(recipe, { col: 2, row: 0 }));
+    expect(error.code).toBe('E_BAD_PARAM');
+    expect(error.message).toContain('(2, 0)');
+    expect(error.message).toContain('col 0..1');
+    expect(error.message).toContain('row 0..1');
   });
 });
