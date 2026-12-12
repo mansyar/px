@@ -29,35 +29,95 @@ const NEIGHBORS: ReadonlyArray<{ dx: number; dy: number; bit: number }> = [
   { dx: 1, dy: 1, bit: 128 },
 ];
 
+/** The 8-neighborhood same-terrain mask of one non-empty cell. */
+function neighborMask(
+  tilemap: AutoTilemap,
+  colIndex: number,
+  rowIndex: number,
+  cell: string,
+): number {
+  let mask = 0;
+  for (const { dx, dy, bit } of NEIGHBORS) {
+    if (tilemap.terrain[rowIndex + dy]?.[colIndex + dx] === cell) {
+      mask |= bit;
+    }
+  }
+  return mask;
+}
+
+/** The tileset index one non-empty cell resolves to; same unmatched-mask error. */
+function tileForCell(
+  tilemap: AutoTilemap,
+  colIndex: number,
+  rowIndex: number,
+  cell: string,
+): number {
+  const mask = neighborMask(tilemap, colIndex, rowIndex, cell);
+  const tile = tilemap.auto[cell]?.[String(mask)];
+  if (tile === undefined) {
+    throw new PxError(
+      'E_BAD_PARAM',
+      `Tilemap terrain "${cell}" at (${colIndex}, ${rowIndex}) has neighbor mask ${mask}, ` +
+        `which has no entry in tilemap.auto["${cell}"]`,
+      `Add "${mask}": <tileset index> to tilemap.auto["${cell}"] for every mask the ` +
+        `terrain grid produces; an unmatched mask is an error, never a fallback.`,
+    );
+  }
+  return tile;
+}
+
 /**
  * Resolve an auto tilemap's terrain grid to explicit tile indices via its
  * `auto` neighbor-mask table. `null` cells become -1. Throws `E_BAD_PARAM`
  * naming the terrain, cell, and mask when a computed mask is unmatched.
  */
 export function resolveAutoTiles(tilemap: AutoTilemap): number[][] {
-  const { terrain, auto } = tilemap;
+  const { terrain } = tilemap;
   return terrain.map((row, rowIndex) =>
     row.map((cell, colIndex) => {
       if (cell === null) {
         return -1;
       }
-      let mask = 0;
-      for (const { dx, dy, bit } of NEIGHBORS) {
-        if (terrain[rowIndex + dy]?.[colIndex + dx] === cell) {
-          mask |= bit;
-        }
-      }
-      const tile = auto[cell]?.[String(mask)];
-      if (tile === undefined) {
-        throw new PxError(
-          'E_BAD_PARAM',
-          `Tilemap terrain "${cell}" at (${colIndex}, ${rowIndex}) has neighbor mask ${mask}, ` +
-            `which has no entry in tilemap.auto["${cell}"]`,
-          `Add "${mask}": <tileset index> to tilemap.auto["${cell}"] for every mask the ` +
-            `terrain grid produces; an unmatched mask is an error, never a fallback.`,
-        );
-      }
-      return tile;
+      return tileForCell(tilemap, colIndex, rowIndex, cell);
     }),
   );
+}
+
+/** One auto cell's resolved identity: tileset index, terrain, and neighbor mask. */
+export interface ResolvedAutoTileCell {
+  /** Tileset index the cell resolves to, or -1 for an empty (`null`) cell. */
+  index: number;
+  /** The cell's terrain, or `null` for an empty cell. */
+  terrain: string | null;
+  /** The same-terrain neighbor mask that selected the tile, or `null` when empty. */
+  mask: number | null;
+}
+
+/**
+ * Resolve a single auto-tilemap cell to its identity, through the same
+ * neighbor-mask computation and unmatched-mask error as `resolveAutoTiles`.
+ * Additive exposure for tile-addressed inspection: callers that need the
+ * per-cell mask reuse this instead of recomputing RM-9 semantics.
+ */
+export function resolveAutoTileCell(
+  tilemap: AutoTilemap,
+  col: number,
+  row: number,
+): ResolvedAutoTileCell {
+  const cell = tilemap.terrain[row]?.[col];
+  if (cell === undefined) {
+    throw new PxError(
+      'E_BAD_PARAM',
+      `Tilemap cell (${col}, ${row}) is outside the ${tilemap.columns}x${tilemap.rows} terrain grid`,
+      'Address a cell with col within the tilemap columns and row within the tilemap rows.',
+    );
+  }
+  if (cell === null) {
+    return { index: -1, terrain: null, mask: null };
+  }
+  return {
+    index: tileForCell(tilemap, col, row, cell),
+    terrain: cell,
+    mask: neighborMask(tilemap, col, row, cell),
+  };
 }
