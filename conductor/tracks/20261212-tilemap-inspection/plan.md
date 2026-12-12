@@ -35,11 +35,13 @@
 - **Covers:** FR-3, FR-5, FR-6, AC-5, AC-6
 - **Touches:** `src/cli/**`, `test/**`, conductor docs sync if the skill requires it
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** verified
+- **Checkpoint:** `e095336`
+- **Evidence:** `verification/phase-2.md`
 
-- [ ] **P2.T1: CLI mirror** — covers: FR-3
-  - [ ] **P2.T1.1: Add tile-addressing flags to the inspect-pixels CLI command** — same envelope, same errors
-- [ ] **P2.T2: Additive and determinism audits** — covers: FR-5
-  - [ ] **P2.T2.1: Byte-identity audit** — goldens + `test/art/scores.json` empty diff; MCP tool count still 17; non-tile payloads unchanged
-- [ ] **P2.T3: Task-scenario proof** — covers: FR-6
-  - [ ] **P2.T3.1: Scripted scenario (MCP + CLI)** — inspect known explicit and auto cells; assert identity + pixels end to end
+- [x] **P2.T1: CLI mirror** — covers: FR-3
+  - [x] **P2.T1.1: Add tile-addressing flags to the inspect-pixels CLI command** — same envelope, same errors
+- [x] **P2.T2: Additive and determinism audits** — covers: FR-5
+  - [x] **P2.T2.1: Byte-identity audit** — goldens + `test/art/scores.json` empty diff; MCP tool count still 17; non-tile payloads unchanged
+- [x] **P2.T3: Task-scenario proof** — covers: FR-6
+  - [x] **P2.T3.1: Scripted scenario (MCP + CLI)** — inspect known explicit and auto cells; assert identity + pixels end to end

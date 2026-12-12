@@ -6,7 +6,7 @@
   "priority": "medium",
   "depends_on": [],
   "created_at": "2026-12-12T18:36:22+11:00",
-  "updated_at": "2026-12-12T07:45:28Z",
+  "updated_at": "2026-12-12T07:53:34Z",
   "spec": "spec.md",
   "plan": "plan.md",
   "branch": "feat/20261212-tilemap-inspection",
@@ -14,11 +14,11 @@
   "base_sha": "f5838eaa673b4b1ed38157050788233a5624d889",
   "progress": {
     "phases_total": 2,
-    "phases_verified": 1,
+    "phases_verified": 2,
     "tasks_total": 6,
-    "tasks_done": 3
+    "tasks_done": 6
   },
-  "last_checkpoint": "1ddedc5",
+  "last_checkpoint": "e095336",
   "review_verdict": null,
   "review_rounds": 0,
   "doc_sync": "pending",
