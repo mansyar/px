@@ -39,23 +39,20 @@
 - **Covers:** FR-4, FR-5, FR-6, AC-2, AC-3, AC-5, AC-6
 - **Touches:** `conductor/tech-stack.md`
 - **Verification:** `pnpm verify`
-- **Status:** pending
+- **Status:** verified
 
-- [ ] **P2.T1: Rubric dry-run proof for both new assets** — covers: FR-2
-  - [ ] **P2.T1.1: `node scripts/rubric.mjs --asset <each new asset> --dry-run` exits 0 offline**
-  - [ ] **P2.T1.2: Unknown-asset rejection behavior confirmed unchanged**
-- [ ] **P2.T2: Protected-file and diff-scope audits** — covers: FR-4, FR-5
-  - [ ] **P2.T2.1: Byte-identical audit: `test/art/scores.json` and all seven existing assets unchanged vs base**
-  - [ ] **P2.T2.2: Diff-scope audit: zero `src/` changes; change surface limited to new assets, assertions, rubric list, dated note**
-- [ ] **P2.T3: Record coverage in `conductor/tech-stack.md`** — covers: FR-6
-  - [ ] **P2.T3.1: Add the 2026-12-12 dated note for tilemap rubric coverage**
+- [x] **P2.T1: Rubric dry-run proof for both new assets** — covers: FR-2
+  - [x] **P2.T1.1: `node scripts/rubric.mjs --asset <each new asset> --dry-run` exits 0 offline**
+  - [x] **P2.T1.2: Unknown-asset rejection behavior confirmed unchanged**
+- [x] **P2.T2: Protected-file and diff-scope audits** — covers: FR-4, FR-5
+  - [x] **P2.T2.1: Byte-identical audit: `test/art/scores.json` and all seven existing assets unchanged vs base**
+  - [x] **P2.T2.2: Diff-scope audit: zero `src/` changes; change surface limited to new assets, assertions, rubric list, dated note**
+- [x] **P2.T3: Record coverage in `conductor/tech-stack.md`** — covers: FR-6
+  - [x] **P2.T3.1: Add the 2026-12-12 dated note for tilemap rubric coverage**
 
-<!--
-The primary appends after acceptance:
 **Result:** verified
-**Checkpoint:** <short-sha>
+**Checkpoint:** 4e7f67a
 **Evidence:** conductor/tracks/20261212-tilemap-rubric-coverage/verification/phase-2.md
--->
 
 <!--
 Review fixes are appended by `conductor-review` as:
