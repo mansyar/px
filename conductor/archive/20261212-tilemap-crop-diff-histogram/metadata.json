@@ -1,0 +1,32 @@
+{
+  "id": "20261212-tilemap-crop-diff-histogram",
+  "title": "Tilemap-Aware Crop, Diff, and Histogram",
+  "type": "feature",
+  "status": "completed",
+  "priority": "medium",
+  "depends_on": [],
+  "created_at": "2026-12-12T19:35:59+11:00",
+  "updated_at": "2026-12-12T09:34:52Z",
+  "spec": "spec.md",
+  "plan": "plan.md",
+  "branch": "feat/20261212-tilemap-crop-diff-histogram",
+  "base_branch": "main",
+  "base_sha": "fd89516df1b317a287f4ca217bed694c815c3d5c",
+  "progress": {
+    "phases_total": 2,
+    "phases_verified": 2,
+    "tasks_total": 6,
+    "tasks_done": 6
+  },
+  "last_checkpoint": "e992cf6",
+  "doc_sync": "done",
+  "review_verdict": "PASS WITH FINDINGS",
+  "review_rounds": 1,
+  "pr_url": "https://github.com/mansyar/px/pull/40",
+  "pr": { "number": 40, "url": "https://github.com/mansyar/px/pull/40", "state": "open" },
+  "reverted_at": null,
+  "revert_commit": null,
+  "revert_pr_url": null,
+  "archived_at": "2026-12-12T09:34:52Z",
+  "archive_path": "conductor/archive/20261212-tilemap-crop-diff-histogram"
+}

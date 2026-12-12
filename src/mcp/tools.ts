@@ -5,8 +5,7 @@
  * argv `px` already accepts, runs `runCli` in this process, and returns the
  * envelope verbatim. That is the whole parity argument (P6.T2.2) — there is one
  * implementation of every verb, and the transport only decides how the envelope
- * travels — tile-addressed `px_inspect_pixels` included, so there is exactly
- * one implementation of every verb.
+ * travels, tile-addressed calls on any verb included.
  *
  * Diagnostics never go to stdout: stdout carries protocol frames only.
  */
@@ -378,7 +377,7 @@ export const TOOL_DEFINITIONS: Tool[] = [
   {
     name: 'px_histogram',
     description:
-      'Count the exact colours of one rectangle of a recipe frame or a PNG, keyed by full RGBA with palette slot index (null for PNG), hex colour (null when transparent), alpha and count, ordered by count descending. Pass exactly one of file or png; region defaults to the full canvas and must lie fully inside it.',
+      'Count the exact colours of one rectangle of a recipe frame or a PNG, keyed by full RGBA with palette slot index (null for PNG), hex colour (null when transparent), alpha and count, ordered by count descending. Pass exactly one of file or png; region defaults to the full canvas and must lie fully inside it. Alternatively pass tile_col and tile_row (recipe tilemaps only) to count one tile cell — full or sub_rect — only.',
     inputSchema: schema(
       {
         file: FILE,
@@ -393,7 +392,28 @@ export const TOOL_DEFINITIONS: Tool[] = [
         },
         region: {
           type: 'string',
-          description: 'One rectangle as x,y,w,h in canvas pixels. Omit for the full canvas.',
+          description:
+            'One rectangle as x,y,w,h in canvas pixels. Omit for the full canvas. Mutually exclusive with tile_col/tile_row.',
+        },
+        layer: {
+          type: 'string',
+          description:
+            'Tile-addressing layer reference. Only "tilemap" addresses tiles; omit it to use the recipe\'s sole tilemap layer. A declared non-tilemap layer or an unknown layer is a structured error.',
+        },
+        tile_col: {
+          type: 'integer',
+          description:
+            'Zero-based tilemap column to histogram (with tile_row). Recipe files only; a PNG has no tilemap.',
+        },
+        tile_row: {
+          type: 'integer',
+          description:
+            'Zero-based tilemap row to histogram (with tile_col). Column and row must lie inside the tilemap grid; out-of-grid cells are a structured error, never clamped.',
+        },
+        sub_rect: {
+          type: 'string',
+          description:
+            "Optional sub-cell rectangle as x,y,w,h relative to the addressed cell's top-left corner. Omit for the full cell. It must lie fully inside the cell; partially outside is a structured error, never clamped.",
         },
         strict: STRICT,
       },
@@ -403,7 +423,7 @@ export const TOOL_DEFINITIONS: Tool[] = [
   {
     name: 'px_crop',
     description:
-      'Write an exact PNG of one rectangle cropped from a recipe frame or a PNG. Pass exactly one of file or png; region (x,y,w,h) and out are required and the rectangle must lie fully inside the canvas (out-of-bounds is an error, never clamped). Returns the written path, dimensions and byte size; no image block is returned.',
+      'Write an exact PNG of one rectangle cropped from a recipe frame or a PNG. Pass exactly one of file or png; either region (x,y,w,h) or tile_col/tile_row addressing one tile cell (full or sub_rect, recipe tilemaps only) selects the rectangle, out is required, and the rectangle must lie fully inside its bounds (out-of-bounds is an error, never clamped). Returns the written path, dimensions and byte size; no image block is returned.',
     inputSchema: schema(
       {
         file: FILE,
@@ -418,18 +438,39 @@ export const TOOL_DEFINITIONS: Tool[] = [
         },
         region: {
           type: 'string',
-          description: 'Required rectangle as x,y,w,h in canvas pixels.',
+          description:
+            'Rectangle as x,y,w,h in canvas pixels. Required unless tile_col/tile_row address a tile cell; mutually exclusive with tile addressing.',
+        },
+        layer: {
+          type: 'string',
+          description:
+            'Tile-addressing layer reference. Only "tilemap" addresses tiles; omit it to use the recipe\'s sole tilemap layer. A declared non-tilemap layer or an unknown layer is a structured error.',
+        },
+        tile_col: {
+          type: 'integer',
+          description:
+            'Zero-based tilemap column to crop (with tile_row). Recipe files only; a PNG has no tilemap.',
+        },
+        tile_row: {
+          type: 'integer',
+          description:
+            'Zero-based tilemap row to crop (with tile_col). Column and row must lie inside the tilemap grid; out-of-grid cells are a structured error, never clamped.',
+        },
+        sub_rect: {
+          type: 'string',
+          description:
+            "Optional sub-cell rectangle as x,y,w,h relative to the addressed cell's top-left corner. Omit for the full cell. It must lie fully inside the cell; partially outside is a structured error, never clamped.",
         },
         out: { type: 'string', description: 'Required path of the cropped PNG to write.' },
         strict: STRICT,
       },
-      ['region', 'out'],
+      ['out'],
     ),
   },
   {
     name: 'px_render_diff',
     description:
-      'Rasterize one recipe frame and diff it, RGBA byte for byte, against a PNG: equality, total pixels, mismatched count and the tight bounding box of differences. file and png are both required; png is the comparison image, not a source. Dimension mismatches are errors.',
+      'Rasterize one recipe frame and diff it, RGBA byte for byte, against a PNG: equality, total pixels, mismatched count and the tight bounding box of differences. file and png are both required; png is the comparison image, not a source. Dimension mismatches are errors. Optionally pass tile_col and tile_row (recipe tilemaps only) to restrict the comparison to one tile cell — full or sub_rect — echoing its rect; pixels outside the cell never count.',
     inputSchema: schema(
       {
         file: FILE,
@@ -441,6 +482,26 @@ export const TOOL_DEFINITIONS: Tool[] = [
         png: {
           type: 'string',
           description: 'Comparison PNG path, resolved against the server cwd.',
+        },
+        layer: {
+          type: 'string',
+          description:
+            'Tile-addressing layer reference. Only "tilemap" addresses tiles; omit it to use the recipe\'s sole tilemap layer. A declared non-tilemap layer or an unknown layer is a structured error.',
+        },
+        tile_col: {
+          type: 'integer',
+          description:
+            'Zero-based tilemap column to diff (with tile_row). The comparison is restricted to this cell; recipe files only.',
+        },
+        tile_row: {
+          type: 'integer',
+          description:
+            'Zero-based tilemap row to diff (with tile_col). Column and row must lie inside the tilemap grid; out-of-grid cells are a structured error, never clamped.',
+        },
+        sub_rect: {
+          type: 'string',
+          description:
+            "Optional sub-cell rectangle as x,y,w,h relative to the addressed cell's top-left corner. Omit for the full cell. It must lie fully inside the cell; partially outside is a structured error, never clamped.",
         },
         strict: STRICT,
       },
@@ -560,6 +621,24 @@ function flag(argv: string[], name: string, value: string | undefined): void {
 function booleanFlag(argv: string[], name: string, value: unknown): void {
   if (value === true) {
     argv.push(`--${name}`);
+  }
+}
+
+/**
+ * Tile flags ride the same argv the CLI consumes; a lone sub_rect still
+ * emits them so the usage error surfaces instead of the param being
+ * silently dropped. Mirrors the px_inspect_pixels emission condition.
+ */
+function tileFlags(argv: string[], params: Params): void {
+  if (
+    params.tile_col !== undefined ||
+    params.tile_row !== undefined ||
+    params.sub_rect !== undefined
+  ) {
+    flag(argv, 'layer', str(params.layer));
+    flag(argv, 'tile-col', str(params.tile_col));
+    flag(argv, 'tile-row', str(params.tile_row));
+    flag(argv, 'sub-rect', str(params.sub_rect));
   }
 }
 
@@ -727,18 +806,7 @@ export function argvFor(tool: string, params: Params): string[] {
       flag(argv, 'png', str(params.png));
       flag(argv, 'frame', str(params.frame));
       flag(argv, 'region', str(params.region));
-      // Tile flags ride the same argv; a lone sub_rect still emits them so
-      // the CLI raises its usage error instead of silently dropping it.
-      if (
-        params.tile_col !== undefined ||
-        params.tile_row !== undefined ||
-        params.sub_rect !== undefined
-      ) {
-        flag(argv, 'layer', str(params.layer));
-        flag(argv, 'tile-col', str(params.tile_col));
-        flag(argv, 'tile-row', str(params.tile_row));
-        flag(argv, 'sub-rect', str(params.sub_rect));
-      }
+      tileFlags(argv, params);
       break;
     }
     case 'px_histogram': {
@@ -747,6 +815,7 @@ export function argvFor(tool: string, params: Params): string[] {
       flag(argv, 'png', str(params.png));
       flag(argv, 'frame', str(params.frame));
       flag(argv, 'region', str(params.region));
+      tileFlags(argv, params);
       break;
     }
     case 'px_crop': {
@@ -755,6 +824,7 @@ export function argvFor(tool: string, params: Params): string[] {
       flag(argv, 'png', str(params.png));
       flag(argv, 'frame', str(params.frame));
       flag(argv, 'region', str(params.region));
+      tileFlags(argv, params);
       flag(argv, 'out', str(params.out));
       break;
     }
@@ -763,6 +833,10 @@ export function argvFor(tool: string, params: Params): string[] {
       flag(argv, 'file', file);
       flag(argv, 'frame', str(params.frame));
       flag(argv, 'png', str(params.png));
+      // No region param in the schema; a raw one still rides the argv so the
+      // CLI raises the tile/region exclusivity error instead of dropping it.
+      flag(argv, 'region', str(params.region));
+      tileFlags(argv, params);
       break;
     }
     case 'px_validate': {

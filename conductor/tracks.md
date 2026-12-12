@@ -66,3 +66,4 @@
 - [x] **Track: Tilemap Rubric Coverage** - [20261212-tilemap-rubric-coverage](./archive/20261212-tilemap-rubric-coverage/index.md) - feature - medium
 - [x] **Track: Agent Discovery Verbs** - [20261212-agent-discovery-verbs](./archive/20261212-agent-discovery-verbs/index.md) - feature - medium
 - [x] **Track: Tilemap-Aware Inspection** - [20261212-tilemap-inspection](./archive/20261212-tilemap-inspection/index.md) - feature - medium - *PR #38*
+- [x] **Track: Tilemap-Aware Crop, Diff, and Histogram** - [20261212-tilemap-crop-diff-histogram](./archive/20261212-tilemap-crop-diff-histogram/index.md) - feature - medium

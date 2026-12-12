@@ -151,6 +151,56 @@ export function diffSurfaces(a: PixelSurface, b: PixelSurface): SurfaceDiff {
 }
 
 /**
+ * Exact RGBA comparison of two same-sized surfaces restricted to `rect`
+ * (canvas coordinates): `total` is the rect area and `mismatched`/`bounds`
+ * count only pixels inside the rect, in the same SurfaceDiff shape — pixels
+ * outside the rect never count. Throws E_DIFF_SIZE when the dimensions
+ * differ (checked before scoping), and validates the rect against the
+ * canvas with the same never-clamp rules as every other region verb.
+ */
+export function diffSurfacesRegion(a: PixelSurface, b: PixelSurface, rect: PixelRect): SurfaceDiff {
+  if (a.width !== b.width || a.height !== b.height) {
+    throw new PxError(
+      'E_DIFF_SIZE',
+      `Surfaces are ${a.width}x${a.height} and ${b.width}x${b.height}`,
+    );
+  }
+  validateRect(a, rect);
+  const total = rect.w * rect.h;
+  let mismatched = 0;
+  let minX = rect.x + rect.w;
+  let minY = rect.y + rect.h;
+  let maxX = rect.x - 1;
+  let maxY = rect.y - 1;
+  for (let y = rect.y; y < rect.y + rect.h; y += 1) {
+    for (let x = rect.x; x < rect.x + rect.w; x += 1) {
+      const at = (y * a.width + x) * 4;
+      if (
+        a.rgba[at] !== b.rgba[at] ||
+        a.rgba[at + 1] !== b.rgba[at + 1] ||
+        a.rgba[at + 2] !== b.rgba[at + 2] ||
+        a.rgba[at + 3] !== b.rgba[at + 3]
+      ) {
+        mismatched += 1;
+        if (x < minX) minX = x;
+        if (y < minY) minY = y;
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  return {
+    equal: mismatched === 0,
+    total,
+    mismatched,
+    bounds:
+      mismatched === 0
+        ? null
+        : { x: minX, y: minY, width: maxX - minX + 1, height: maxY - minY + 1 },
+  };
+}
+
+/**
  * One histogram bucket, keyed by the full RGBA tuple of its pixels. `index`
  * and `hex` are null for PNG sources (which carry no palette slot); `alpha`
  * is the bucket's alpha channel.
