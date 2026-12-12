@@ -31,6 +31,7 @@ import {
   type PixelRect,
   type PixelSurface,
 } from '../core/inspect/pixels.js';
+import { inspectTileCell, type TileCellQuery } from '../core/inspect/tile.js';
 import type { CleanupReport } from '../core/ops/index.js';
 import {
   buildSlotRoles,
@@ -951,6 +952,8 @@ interface ResolvedPixels {
   surface: PixelSurface;
   source: Record<string, unknown>;
   warnings: PxWarning[];
+  /** The parsed recipe for a recipe source; absent for PNG sources. */
+  recipe?: Recipe;
 }
 
 /**
@@ -1026,6 +1029,7 @@ function resolveRecipePixelSource(args: ParsedArgs, cwd: string, filePath: strin
       ...(chosen.id === undefined ? {} : { frame_id: chosen.id }),
     },
     warnings: mergeWarnings(warnings, compiled.warnings),
+    recipe,
   };
 }
 
@@ -1052,8 +1056,101 @@ function pixelRect(args: ParsedArgs, surface: PixelSurface): PixelRect {
   return parseRegionFlag(args.regions[0] as string, surface.width, surface.height);
 }
 
-/** Exact pixels of one recipe frame or PNG rectangle; see resolvePixelSource. */
+/** Parse a --sub-rect "x,y,w,h" string; shape errors mirror the MCP sub_rect wording. */
+function parseSubRectFlag(value: string): PixelRect {
+  const parts = value.split(',').map((entry) => entry.trim());
+  if (parts.length !== 4) {
+    throw usageError(
+      `sub_rect is not x,y,w,h: "${value}"`,
+      'Pass sub_rect x,y,w,h with integers inside the addressed cell.',
+    );
+  }
+  const numbers = parts.map((entry) => Number(entry));
+  if (numbers.some((entry) => !Number.isInteger(entry))) {
+    throw usageError(`sub_rect contains a non-integer: "${value}"`, 'Pass four integers: x,y,w,h.');
+  }
+  const [x = 0, y = 0, w = 0, h = 0] = numbers;
+  return { x, y, w, h };
+}
+
+/** Tile coordinates reach the core unvalidated so its E_BAD_PARAM wording is shared. */
+function tileNumberFlag(value: string): number {
+  return value.trim() === '' ? Number.NaN : Number(value);
+}
+
+/**
+ * Exact pixels of one recipe frame or PNG rectangle; see resolvePixelSource.
+ * With --tile-col/--tile-row the query is tile-addressed instead: usage-shape
+ * errors, the PNG refusal, and sub-rect parsing happen before any source is
+ * read (the MCP order), then the shared core resolves identity plus pixels.
+ */
 export function runInspectPixels(args: ParsedArgs, cwd: string): Record<string, unknown> {
+  const hasCol = args.tileCol !== undefined;
+  const hasRow = args.tileRow !== undefined;
+  const subRectText = presentFlag(args.subRect);
+  if (hasCol !== hasRow) {
+    throw usageError(
+      'Pass tile_col and tile_row together',
+      'Tile addressing needs both coordinates: tile_col for the column and tile_row for the row.',
+    );
+  }
+  if (!hasCol && subRectText !== undefined) {
+    throw usageError(
+      'sub_rect requires tile_col and tile_row',
+      'Address a tile cell with tile_col and tile_row before narrowing it with sub_rect.',
+    );
+  }
+  if (hasCol) {
+    if (args.regions.length > 0) {
+      throw usageError(
+        'Pass either region or tile addressing, not both',
+        'Use region for a canvas rectangle, or tile_col/tile_row (plus optional sub_rect) for one tile cell.',
+      );
+    }
+    const file = presentFlag(args.file);
+    const png = args.png === '' ? undefined : args.png;
+    if ((file === undefined) === (png === undefined)) {
+      throw usageError(
+        'Pass exactly one of --file or --png',
+        'inspect-pixels, histogram, and crop read either a recipe frame (--file <recipe.px.json> with --frame) or a rendered PNG (--png <image.png>), never both.',
+      );
+    }
+    if (png !== undefined) {
+      throw new PxError(
+        'E_BAD_PARAM',
+        'Tile addressing requires a recipe tilemap layer; a PNG has no tilemap',
+        'Point tile_col/tile_row at a recipe file (--file) whose tilemap declares the cell, or inspect the PNG with region.',
+      );
+    }
+    const subRect = subRectText === undefined ? undefined : parseSubRectFlag(subRectText);
+    const { surface, source, warnings, recipe } = resolvePixelSource(args, cwd);
+    if (recipe === undefined) {
+      throw new PxError(
+        'E_BAD_PARAM',
+        'Tile addressing requires a recipe tilemap layer; a PNG has no tilemap',
+        'Point tile_col/tile_row at a recipe file (--file) whose tilemap declares the cell, or inspect the PNG with region.',
+      );
+    }
+    const query: TileCellQuery = {
+      layer: presentFlag(args.layer),
+      col: tileNumberFlag(args.tileCol as string),
+      row: tileNumberFlag(args.tileRow as string),
+      ...(subRect === undefined ? {} : { subRect }),
+    };
+    const result = inspectTileCell(recipe, surface, query);
+    const payload: Record<string, unknown> = {
+      source,
+      canvas: { width: surface.width, height: surface.height },
+      tile: result.tile,
+      rect: { x: result.rect.x, y: result.rect.y, w: result.rect.w, h: result.rect.h },
+      pixels: result.pixels,
+      counts: result.counts,
+    };
+    if (warnings.length > 0) {
+      payload.warnings = warnings;
+    }
+    return payload;
+  }
   const { surface, source, warnings } = resolvePixelSource(args, cwd);
   const rect = pixelRect(args, surface);
   const result = inspectRegion(surface, rect);
