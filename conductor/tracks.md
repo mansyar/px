@@ -65,4 +65,4 @@
 - [x] **Track: Agent Visual Inspection** - [20261211-agent-visual-inspection](./archive/20261211-agent-visual-inspection/index.md) - feature - medium
 - [x] **Track: Tilemap Rubric Coverage** - [20261212-tilemap-rubric-coverage](./archive/20261212-tilemap-rubric-coverage/index.md) - feature - medium
 - [x] **Track: Agent Discovery Verbs** - [20261212-agent-discovery-verbs](./archive/20261212-agent-discovery-verbs/index.md) - feature - medium
-- [ ] **Track: Tilemap-Aware Inspection** - [20261212-tilemap-inspection](./tracks/20261212-tilemap-inspection/index.md) - feature - medium
+- [~] **Track: Tilemap-Aware Inspection** - [20261212-tilemap-inspection](./tracks/20261212-tilemap-inspection/index.md) - feature - medium
