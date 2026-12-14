@@ -70,10 +70,10 @@ tower:
   enabled: true
   max_parallel: 3
   report_mode: "queue"
-  impl_model: "inherit"
+  impl_model: "opencode:opencode-go/hy4-flash"
 agents:
-  phase: "opencode:opencode-go/muse-ember-1.1-free"
-  reviewer: "inherit"
+  phase: "opencode:opencode-go/hy4-flash"
+  reviewer: "antigravity:gemini-4-hydrogen"
 ```
 
 > **Changed 2026-11-13: merge commits, not squash, for the PR.** Squashing the PR collapsed
